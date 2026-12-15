@@ -1,18 +1,9 @@
 import client from '../config/clientConfig'
 
+/** Uploads one image with the studio's token client and returns the asset id for a reference. */
 async function uploadImageToSanityAndGetReference(file: File): Promise<string> {
-  console.log(`file`, file)
-  try {
-    const uploadResponse = await client.assets.upload('image', file, {})
-    console.log(`uploadResponse`, uploadResponse)
-
-    const assetId = uploadResponse.assetId
-    console.log(`assetId`, assetId)
-    return uploadResponse._id
-  } catch (error) {
-    console.error('Error uploading file to Sanity:', error)
-    throw error
-  }
+  const uploadResponse = await client.assets.upload('image', file, {filename: file.name})
+  return uploadResponse._id
 }
 
 export default uploadImageToSanityAndGetReference

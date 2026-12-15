@@ -1,8 +1,8 @@
-import ImageUrlBuilder from '@sanity/image-url'
+import {createImageUrlBuilder} from '@sanity/image-url'
 import client from '../config/clientConfig'
 
-const imgBuilder = ImageUrlBuilder(client)
+const imgBuilder = createImageUrlBuilder(client)
 
-export function urlFor(source: any) {
+export function urlFor(source: Parameters<typeof imgBuilder.image>[0]) {
   return imgBuilder.image(source)
 }

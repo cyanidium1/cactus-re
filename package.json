@@ -1,34 +1,39 @@
 {
   "name": "cactus-re",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "typecheck": "tsc --noEmit",
+    "hero": "node scripts/build-hero.mjs"
   },
   "dependencies": {
-    "@headlessui/react": "~1.7.18",
-    "@nextui-org/react": "^2.3.6",
-    "@sanity/image-url": "^1.0.2",
-    "axios": "^1.7.2",
-    "framer-motion": "^11.2.4",
-    "next": "14.2.3",
-    "next-sanity": "^9.3.10",
-    "next-themes": "^0.3.0",
-    "react": "^18",
-    "react-dom": "^18",
-    "react-grid-gallery": "^1.0.1",
-    "react-icons": "^5.2.1",
-    "react-image-lightbox": "^5.1.4",
-    "react-toastify": "^10.0.5",
-    "styled-components": "^6.1.11",
-    "xmlbuilder2": "^3.1.1",
-    "zustand": "^4.5.2"
+    "@sanity/client": "^8.18.0",
+    "@sanity/image-url": "1.0.2",
+    "clsx": "^2.1.1",
+    "next": "^16.5.2",
+    "next-intl": "^4.17.3",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "server-only": "^0.0.1",
+    "tailwind-merge": "^3.3.0",
+    "xmlbuilder2": "3.1.1"
   },
   "devDependencies": {
-    "postcss": "^8",
-    "tailwindcss": "^3.4.1"
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "chrome-launcher": "^1.2.3",
+    "lighthouse": "^13.8.0",
+    "puppeteer-core": "^26.2.0",
+    "sharp": "^0.35.6",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.0"
   }
 }

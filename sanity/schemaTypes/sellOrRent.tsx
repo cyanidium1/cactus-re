@@ -2,13 +2,14 @@ import {defineType, defineField} from 'sanity'
 
 const sellOrRent = defineType({
   name: 'sellOrRent',
-  title: 'Sell Or Rent',
+  title: 'Продажа / аренда',
   type: 'document',
   fields: [
     defineField({
       name: 'value',
-      title: 'Sell Or Rent',
+      title: 'Значение (Sell или Rent)',
       type: 'string',
+      description: 'Сайт и XML-выгрузка понимают только Sell и Rent',
     }),
   ],
 })

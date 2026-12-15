@@ -1,0 +1,65 @@
+import { withServer, fail, get } from "./serve.mjs";
+import { groq } from "./sanity.mjs";
+
+// Independent model: everything comes straight from GROQ; rooms are classified here on their own.
+const rows = await groq(`*[_type=="property"] | order(_createdAt desc){
+  _id, _createdAt, price, "area": areaActual, "city": cityName->name, "type": typeOfProperty->value, "deal": sellOrRent->value, roomsEnglish
+}`);
+function roomsClass(s) {
+  s = String(s || "").trim().toLowerCase();
+  if (!s) return null;
+  if (s.startsWith("studio") || s.startsWith("open") || s.startsWith("студ") || s.startsWith("свобод")) return "studio";
+  const n = parseInt(s, 10);
+  if (!(n >= 1)) return null;
+  return n >= 4 ? "4" : String(n);
+}
+
+const cases = [
+  { q: {} },
+  { q: { sellOrRent: "Sell" }, f: (r) => r.deal === "Sell" },
+  { q: { sellOrRent: "Rent", city: "Durres" }, f: (r) => r.deal === "Rent" && r.city === "Durres" },
+  { q: { propertyType: "Villa" }, f: (r) => r.type === "Villa" },
+  { q: { minPrice: "50000", maxPrice: "100000" }, f: (r) => typeof r.price === "number" && r.price >= 50000 && r.price <= 100000 },
+  { q: { minArea: "80", maxArea: "120" }, f: (r) => typeof r.area === "number" && r.area >= 80 && r.area <= 120 },
+  { q: { rooms: "2,3" }, f: (r) => ["2", "3"].includes(roomsClass(r.roomsEnglish)) },
+  { q: { rooms: "studio", sellOrRent: "Sell" }, f: (r) => r.deal === "Sell" && roomsClass(r.roomsEnglish) === "studio" },
+  { q: { sellOrRent: "Sell", city: "Vlore", maxPrice: "200000", minArea: "50" }, f: (r) => r.deal === "Sell" && r.city === "Vlore" && r.price != null && r.price <= 200000 && r.area != null && r.area >= 50 },
+  { q: { sellOrRent: "Sell", minPrice: "1", sort: "price-asc" }, f: (r) => r.deal === "Sell" && r.price >= 1, sort: (a, b) => a.price - b.price || (a._createdAt < b._createdAt ? 1 : -1) },
+  { q: { sellOrRent: "Rent", sort: "price-desc", minPrice: "1" }, f: (r) => r.deal === "Rent" && r.price >= 1, sort: (a, b) => b.price - a.price || (a._createdAt < b._createdAt ? 1 : -1) },
+  { q: { minArea: "1", sort: "area-desc" }, f: (r) => r.area >= 1, sort: (a, b) => b.area - a.area || (a._createdAt < b._createdAt ? 1 : -1) },
+];
+
+const idsIn = (html) => [...html.matchAll(/data-card-link[^>]*href="\/(?:en\/)?property\/([^"]+)"|href="\/(?:en\/)?property\/([^"]+)"[^>]*data-card-link/g)].map((m) => m[1] || m[2]);
+
+await withServer(async (base) => {
+  const out = [];
+  for (const c of cases) {
+    let expected = rows.filter(c.f || (() => true));
+    if (c.sort) expected = [...expected].sort(c.sort);
+    const want = expected.map((r) => r._id);
+    const got = [];
+    let shown = null;
+    for (let page = 1; page < 100; page++) {
+      const qs = new URLSearchParams({ ...c.q, itemsPerPage: "24", ...(page > 1 ? { page: String(page) } : {}) });
+      const html = await (await get(`${base}/?${qs}`)).text();
+      if (page === 1) shown = Number((/data-results-count[^>]*>Найдено (\d+)/.exec(html) || [])[1]);
+      const ids = idsIn(html);
+      got.push(...ids);
+      if (ids.length < 24) break;
+      if (got.length >= want.length) break;
+    }
+    const label = JSON.stringify(c.q);
+    if (shown !== want.length) fail(`${label}: page says ${shown}, GROQ says ${want.length}`);
+    if (got.join() !== want.join()) {
+      const missing = want.filter((x) => !got.includes(x)).slice(0, 3);
+      const extra = got.filter((x) => !want.includes(x)).slice(0, 3);
+      fail(`${label}: listing mismatch (got ${got.length}, want ${want.length}; missing ${missing}; extra ${extra}; first order diff at ${got.findIndex((x, i) => x !== want[i])})`);
+    }
+    out.push(`ok ${String(want.length).padStart(3)}  ${label}`);
+  }
+  // Out-of-range page clamps to the last page instead of an empty list
+  const html = await (await get(`${base}/?sellOrRent=Rent&page=999`)).text();
+  if (!idsIn(html).length) fail("page=999 shows no listings");
+  console.log(out.join("\n"));
+  console.log("FILTERS_OK");
+});

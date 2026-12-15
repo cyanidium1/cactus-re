@@ -2,12 +2,12 @@ import {defineType, defineField} from 'sanity'
 
 const typeOfProperty = defineType({
   name: 'typeOfProperty',
-  title: 'Type Of Property',
+  title: 'Тип недвижимости',
   type: 'document',
   fields: [
     defineField({
       name: 'value',
-      title: 'Type Of Property Name',
+      title: 'Тип (по-английски: Apartment, Villa, House…)',
       type: 'string',
     }),
   ],

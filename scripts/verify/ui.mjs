@@ -1,0 +1,305 @@
+// Real Chrome (puppeteer-core) against the local production build, desktop 1440 and phone 375.
+import puppeteer from "puppeteer-core";
+import { mkdtempSync, mkdirSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { withServer, fail } from "./serve.mjs";
+import { groq } from "./sanity.mjs";
+
+const CHROME = process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe";
+const SHOTS = ".unlazy/cactus/shots";
+mkdirSync(SHOTS, { recursive: true });
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const log = [];
+const ok = (m) => (log.push("ok " + m), console.log("ok " + m));
+
+async function waitUrl(page, test, what, ms = 15000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) {
+    if (test(new URL(page.url()))) return;
+    await wait(100);
+  }
+  fail(`${what}: URL is ${page.url()}`);
+}
+async function count(page) {
+  await page.waitForSelector("[data-results-count]");
+  return page.$eval("[data-results-count]", (el) => Number((el.textContent.match(/\d+/) || [])[0]));
+}
+async function settled(page) {
+  // wait for the transition (aria-busy) to finish
+  await page.waitForFunction(() => !document.querySelector('[data-results][aria-busy="true"]'), { timeout: 15000 }).catch(() => {});
+  await wait(250);
+}
+async function noSideScroll(page, label) {
+  const r = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: window.innerWidth }));
+  if (r.sw > r.w) fail(`${label}: page scrolls sideways (${r.sw} > ${r.w})`);
+}
+
+const [rentCount] = await Promise.all([groq(`count(*[_type=="property" && sellOrRent->value=="Rent"])`)]);
+const propId = await groq(`*[_type=="property" && count(allPhotos) > 3] | order(_createdAt desc)[0]._id`);
+
+// Test visits must not reach the client's GA / Metrika (and Webvisor stalls puppeteer's DOM polling).
+async function until(p, sel, ms = 10000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (await p.evaluate((q) => !!document.querySelector(q), sel)) return;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  fail("not found within " + ms + " ms: " + sel);
+}
+
+async function blockAnalytics(p) {
+  const cdp = await p.createCDPSession();
+  await cdp.send("Network.enable");
+  await cdp.send("Network.setBlockedURLs", { urls: ["*mc.yandex.ru*", "*googletagmanager.com*", "*google-analytics.com*"] });
+}
+
+await withServer(async (base) => {
+  const browser = await puppeteer.launch({
+    executablePath: CHROME,
+    headless: true,
+    userDataDir: mkdtempSync(path.join(os.tmpdir(), "cactus-ui-")),
+    args: ["--no-first-run", "--no-default-browser-check", "--lang=ru-RU"],
+  });
+  try {
+    /* ------------------------------ Desktop 1440 ------------------------------ */
+    const page = await browser.newPage();
+    await blockAnalytics(page);
+    await page.setViewport({ width: 1440, height: 900 });
+    await page.setExtraHTTPHeaders({ "accept-language": "ru-RU,ru;q=0.9" });
+
+    // Splash: first visit only
+    await page.goto(base + "/", { waitUntil: "domcontentloaded" });
+    const first = await page.evaluate(() => document.documentElement.classList.contains("show-splash") && getComputedStyle(document.querySelector(".splash")).display !== "none");
+    if (!first) fail("splash not shown on the first visit");
+    await wait(2300);
+    const gone = await page.evaluate(() => !document.documentElement.classList.contains("show-splash"));
+    if (!gone) fail("splash did not go away");
+    await page.goto(base + "/", { waitUntil: "domcontentloaded" });
+    if (await page.evaluate(() => document.documentElement.classList.contains("show-splash"))) fail("splash shown again on the second visit");
+    await page.goto(base + "/en", { waitUntil: "domcontentloaded" });
+    if (await page.evaluate(() => document.documentElement.classList.contains("show-splash"))) fail("splash shown again on /en");
+    ok("splash: shown on first visit, not on later visits");
+    // visiting /en stores the EN choice in a cookie ("/" would then open /en); start the rest in Russian
+    await page.deleteCookie({ name: "NEXT_LOCALE", url: base });
+
+    await page.goto(base + "/", { waitUntil: "networkidle2" });
+    await page.screenshot({ path: `${SHOTS}/home-1440.png` });
+    await noSideScroll(page, "home 1440");
+
+    // Card photo arrows
+    const card = await page.$("[data-card]");
+    await card.hover();
+    await page.click("[data-card] [data-card-next]");
+    await wait(450);
+    const moved = await page.$eval("[data-card] [data-card-gallery] > div", (el) => el.style.transform);
+    if (!/-100%/.test(moved)) fail("card arrow did not switch the photo: " + moved);
+    if (new URL(page.url()).pathname !== "/") fail("card arrow navigated away");
+    ok("card photo switches with the arrow, page stays");
+
+    // Hover glow without moving the card
+    const box1 = await card.boundingBox();
+    await card.hover();
+    await wait(400);
+    const box2 = await card.boundingBox();
+    if (Math.abs(box1.y - box2.y) > 0.5) fail("card moves on hover");
+    ok("card hover glows without moving");
+
+    // Expand -> fullscreen viewer without leaving the catalog
+    await page.click("[data-card] [data-card-expand]");
+    await page.waitForSelector("[data-lightbox]", { timeout: 10000 });
+    const lb = await page.$eval("[data-lightbox]", (el) => {
+      const s = getComputedStyle(el);
+      return { z: Number(s.zIndex), bg: s.backgroundColor, counter: el.querySelector("[data-lightbox-counter]").textContent.trim() };
+    });
+    if (lb.z < 100 || lb.bg !== "rgb(0, 0, 0)") fail("viewer ground is not opaque/above header: " + JSON.stringify(lb));
+    if (!/^2 \/ \d+$/.test(lb.counter.replace(/\s+/g, " "))) fail("viewer did not open at the photo shown on the card: " + lb.counter);
+    await page.click("[data-lightbox-next]");
+    await wait(200);
+    const c2 = await page.$eval("[data-lightbox-counter]", (el) => el.textContent.replace(/\s+/g, " ").trim());
+    if (!/^3 \/ \d+$/.test(c2)) fail("viewer next did not advance: " + c2);
+    await page.screenshot({ path: `${SHOTS}/lightbox-1440.png` });
+    await page.keyboard.press("Escape");
+    await wait(400);
+    if (await page.$("[data-lightbox]")) fail("Esc did not close the viewer");
+    if (new URL(page.url()).pathname !== "/") fail("viewer changed the page: " + page.url());
+    ok("expand opens a fullscreen viewer on the catalog (opaque, above header), arrows + Esc work");
+
+    // Filters update URL and results
+    await page.evaluate(() => [...document.querySelectorAll('.lg\\:block [role="radio"]')].find((b) => /Аренда/.test(b.textContent)).click());
+    await waitUrl(page, (u) => u.searchParams.get("sellOrRent") === "Rent", "deal filter");
+    await settled(page);
+    if ((await count(page)) !== rentCount) fail(`rent count ${await count(page)} != ${rentCount}`);
+    // price preset
+    await page.evaluate(() => [...document.querySelectorAll(".lg\\:block button")].find((b) => b.previousElementSibling?.textContent === "Цена").click());
+    await page.waitForSelector('[role="dialog"][aria-label="Цена"]');
+    await page.evaluate(() => [...document.querySelectorAll('[role="dialog"][aria-label="Цена"] .chip')].find((b) => /^до 500/.test(b.textContent.trim())).click());
+    await waitUrl(page, (u) => u.searchParams.get("maxPrice") === "500", "price preset");
+    await settled(page);
+    const nPrice = await count(page);
+    // area typed + Enter
+    await page.evaluate(() => [...document.querySelectorAll(".lg\\:block button")].find((b) => b.previousElementSibling?.textContent === "Площадь").click());
+    await page.waitForSelector("#pop-area-min");
+    await page.type("#pop-area-min", "40");
+    await page.keyboard.press("Enter");
+    await waitUrl(page, (u) => u.searchParams.get("minArea") === "40", "area input");
+    await settled(page);
+    // rooms chip
+    await page.evaluate(() => [...document.querySelectorAll('.lg\\:block [role="group"] .chip')].find((b) => /^1\+1/.test(b.textContent.trim())).click());
+    await waitUrl(page, (u) => u.searchParams.get("rooms") === "1", "rooms chip");
+    await settled(page);
+    const nAll = await count(page);
+    const expect = await groq(`count(*[_type=="property" && sellOrRent->value=="Rent" && price <= 500 && areaActual >= 40 && string::startsWith(roomsEnglish, "1")])`);
+    if (nAll !== expect) fail(`combined filters show ${nAll}, GROQ says ${expect}`);
+    ok(`deal/price/area/rooms filters update URL and results (${rentCount} -> ${nPrice} -> ${nAll})`);
+
+    // Sort listbox (custom, not native select)
+    if (await page.$("select")) fail("a native <select> is on the page");
+    await page.goto(base + "/?sellOrRent=Sell", { waitUntil: "networkidle2" });
+    await page.evaluate(() => document.querySelector('[aria-haspopup="listbox"][aria-label^="Сортировка"]').click());
+    await page.waitForSelector('[role="listbox"]');
+    await page.evaluate(() => [...document.querySelectorAll('[role="option"]')].find((o) => /дешевле/.test(o.textContent)).click());
+    await waitUrl(page, (u) => u.searchParams.get("sort") === "price-asc", "sort");
+    ok("sort uses the site's own listbox and updates the URL");
+
+    // Pagination -> page 2, then Back from a property returns to the same URL and scroll
+    await page.goto(base + "/?sellOrRent=Sell&itemsPerPage=12", { waitUntil: "networkidle2" });
+    await page.click('nav a[aria-label="Страница 2"]');
+    await waitUrl(page, (u) => u.searchParams.get("page") === "2", "pagination");
+    await settled(page);
+    const listUrl = page.url();
+    const links = await page.$$("[data-card-link]");
+    const target = links[7];
+    await target.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await wait(300);
+    const y0 = await page.evaluate(() => window.scrollY);
+    await Promise.all([page.waitForNavigation({ waitUntil: "networkidle2" }).catch(() => {}), target.click()]);
+    await waitUrl(page, (u) => u.pathname.startsWith("/property/"), "card opens property (same tab)");
+    if ((await browser.pages()).length > 2) fail("card opened a new tab");
+    await page.waitForSelector("[data-price-box]");
+    await page.screenshot({ path: `${SHOTS}/property-1440.png` });
+    await noSideScroll(page, "property 1440");
+    await page.goBack({ waitUntil: "networkidle2" });
+    await waitUrl(page, (u) => u.href === listUrl, "Back to the filtered catalog");
+    await wait(600);
+    const y1 = await page.evaluate(() => window.scrollY);
+    if (Math.abs(y1 - y0) > 300) fail(`Back restored scroll ${y1}, was ${y0}`);
+    ok(`Back returns to ${new URL(listUrl).search} at scroll ${y1} (was ${y0})`);
+
+    // "← Каталог" link on the property page also returns to the same filters
+    await Promise.all([page.waitForNavigation({ waitUntil: "networkidle2" }).catch(() => {}), (await page.$$("[data-card-link]"))[2].click()]);
+    await page.waitForSelector("[data-back-to-catalog]");
+    await wait(300);
+    await page.click("[data-back-to-catalog]");
+    await waitUrl(page, (u) => u.href === listUrl, "← Каталог link");
+    ok("“Каталог” link on a listing returns to the same filtered page");
+
+    // Language switch keeps path + query
+    await page.goto(base + "/?sellOrRent=Rent&city=Durres", { waitUntil: "networkidle2" });
+    await page.evaluate(() => document.querySelector('header a[hreflang="en"]').click());
+    await waitUrl(page, (u) => u.pathname === "/en" && u.searchParams.get("sellOrRent") === "Rent" && u.searchParams.get("city") === "Durres", "language switch");
+    await page.waitForFunction(() => document.documentElement.lang === "en" && /found/.test(document.querySelector("[data-results-count]")?.textContent || ""));
+    await page.evaluate(() => document.querySelector('header a[hreflang="ru"]').click());
+    await waitUrl(page, (u) => u.pathname === "/" && u.searchParams.get("city") === "Durres", "language switch back");
+    await page.waitForFunction(() => document.documentElement.lang === "ru");
+    ok("RU/EN switch keeps the page and its filters, and the page language follows");
+
+    // Property gallery opens the viewer
+    await page.goto(`${base}/property/${propId}`, { waitUntil: "networkidle2" });
+    await page.click("[data-gallery-main]");
+    await page.waitForSelector("[data-lightbox]");
+    await page.keyboard.press("Escape");
+    await wait(300);
+    if (await page.$("[data-lightbox]")) fail("property viewer did not close");
+    ok("property gallery opens and closes the viewer");
+
+    for (const p of ["/contact", "/privacy", "/en"]) {
+      await page.goto(base + p, { waitUntil: "networkidle2" });
+      await noSideScroll(page, p + " 1440");
+    }
+    await page.close();
+
+    /* ------------------------------ Phone 375 ------------------------------ */
+    const m = await browser.newPage();
+    await blockAnalytics(m);
+    await m.emulate({
+      viewport: { width: 375, height: 812, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+      userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+    });
+    await m.setExtraHTTPHeaders({ "accept-language": "ru-RU,ru;q=0.9" });
+    await m.deleteCookie({ name: "NEXT_LOCALE", url: base });
+    await m.goto(base + "/", { waitUntil: "networkidle2" });
+    await wait(300);
+    await m.screenshot({ path: `${SHOTS}/home-375.png` });
+    await noSideScroll(m, "home 375");
+
+    // Swipe the first card photo
+    const g = await m.$("[data-card] [data-card-gallery]");
+    await g.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await wait(300);
+    const gb = await g.boundingBox();
+    const cdp = await m.createCDPSession();
+    const y = gb.y + gb.height / 2;
+    const tp = (x) => [{ x, y, id: 1 }];
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: tp(gb.x + gb.width - 40) });
+    for (let k = 1; k <= 8; k++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: tp(gb.x + gb.width - 40 - k * 25) });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await wait(500);
+    const t = await m.$eval("[data-card] [data-card-gallery] > div", (el) => el.style.transform);
+    if (!/-100%/.test(t)) fail("swipe did not change the card photo: " + t);
+    if (new URL(m.url()).pathname !== "/") fail("swipe opened the listing");
+    ok("phone: card photos swipe without opening the listing");
+
+    // Tap expand -> viewer; phone Back closes it and stays on the catalog
+    await m.tap("[data-card] [data-card-expand]");
+    await m.waitForSelector("[data-lightbox]");
+    await m.screenshot({ path: `${SHOTS}/lightbox-375.png` });
+    await m.evaluate(() => history.back());
+    await wait(600);
+    if (await m.$("[data-lightbox]")) fail("phone Back did not close the viewer");
+    if (new URL(m.url()).pathname !== "/") fail("phone Back left the catalog: " + m.url());
+    ok("phone: expand opens the viewer, Back closes it and stays on the catalog");
+
+    // Filter sheet with live count
+    // bring the button out from under the sticky header first, as a person would
+    await m.$eval("[data-open-filters]", (el) => el.scrollIntoView({ block: "center" }));
+    await m.tap("[data-open-filters]");
+    await until(m, "[data-apply-filters]");
+    await m.evaluate(() => [...document.querySelectorAll('[role="dialog"] .chip')].find((b) => /^Аренда/.test(b.textContent.trim())).click());
+    await m.evaluate(() => [...document.querySelectorAll('[role="dialog"] .chip')].find((b) => /^500 – 800/.test(b.textContent.trim())).click());
+    await wait(200);
+    await m.screenshot({ path: `${SHOTS}/filters-375.png` });
+    const label = await m.$eval("[data-apply-filters]", (b) => b.textContent);
+    const promised = Number((label.match(/\d+/) || [])[0]);
+    const sheetFits = await m.$eval("[data-apply-filters]", (b) => b.scrollWidth <= b.clientWidth + 1);
+    if (!sheetFits) fail("apply button text is cut: " + label);
+    await m.tap("[data-apply-filters]");
+    await waitUrl(m, (u) => u.searchParams.get("sellOrRent") === "Rent" && u.searchParams.get("minPrice") === "500" && u.searchParams.get("maxPrice") === "800", "sheet apply");
+    await settled(m);
+    const got = await count(m);
+    if (got !== promised) fail(`sheet promised ${promised}, page shows ${got}`);
+    ok(`phone: filter sheet shows a live count (${promised}) and the page matches it`);
+
+    // Property page on the phone: sticky bar, no sideways scroll
+    await m.goto(`${base}/property/${propId}`, { waitUntil: "networkidle2" });
+    await m.evaluate(() => window.scrollTo(0, 1200));
+    await wait(300);
+    const bar = await m.$eval("[data-sticky-bar]", (el) => getComputedStyle(el).position === "fixed" && el.getBoundingClientRect().bottom <= window.innerHeight + 1);
+    if (!bar) fail("phone sticky bar missing");
+    await m.screenshot({ path: `${SHOTS}/property-375.png` });
+    ok("phone: listing has the sticky price bar");
+
+    for (const w of [360, 375, 412]) {
+      await m.setViewport({ width: w, height: 800, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+      for (const p of ["/", `/property/${propId}`, "/contact", "/privacy", "/en", "/?isGrid=false"]) {
+        await m.goto(base + p, { waitUntil: "networkidle2" });
+        await noSideScroll(m, `${p} at ${w}px`);
+      }
+    }
+    ok("no sideways scroll at 360/375/412/1440 on home, listing, contact, privacy, list view");
+  } finally {
+    await browser.close();
+  }
+  console.log(`${log.length} UI checks passed; screenshots in ${SHOTS}`);
+  console.log("UI_OK");
+});

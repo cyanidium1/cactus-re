@@ -1,0 +1,196 @@
+{
+  "meta": {
+    "siteName": "Cactus Real Estate",
+    "homeTitle": "Cactus Real Estate — keys to your dream apartment",
+    "homeDescription": "Keys to your dream apartment on the Mediterranean coast. Apartments, houses and villas in Albania for sale and for rent.",
+    "privacyTitle": "Privacy policy",
+    "contactTitle": "Contacts",
+    "notFound": "Page not found",
+    "toHome": "Back to the home page"
+  },
+  "nav": {
+    "catalogue": "Catalogue",
+    "postAnAd": "Contact us",
+    "menu": "Menu",
+    "close": "Close",
+    "language": "Language",
+    "themeDark": "Dark theme",
+    "themeLight": "Light theme",
+    "phrase": "KEYS TO YOUR DREAM APARTMENT",
+    "up": "Back to top",
+    "skip": "Skip to content"
+  },
+  "hero": {
+    "line1": "Keys to your dream apartment",
+    "line2": "on the Mediterranean coast"
+  },
+  "filters": {
+    "city": "City",
+    "property": "Property",
+    "type": "Type",
+    "price": "Price",
+    "area": "Area",
+    "rooms": "Rooms",
+    "all": "All",
+    "buy": "Buy",
+    "rent": "Rent",
+    "studio": "Studio",
+    "from": "from",
+    "to": "to",
+    "any": "Any",
+    "search": "Search",
+    "reset": "Reset filters",
+    "resetShort": "Reset",
+    "filters": "Filters",
+    "apply": "Apply",
+    "show": "Show {count, plural, one {# property} other {# properties}}",
+    "showNone": "Nothing found",
+    "sort": "Sort",
+    "sortNew": "Newest first",
+    "sortPriceAsc": "Price: low to high",
+    "sortPriceDesc": "Price: high to low",
+    "sortArea": "Largest first",
+    "perPage": "Items per page:",
+    "grid": "Grid",
+    "list": "List",
+    "found": "{count, plural, one {# property} other {# properties}} found",
+    "empty": "Nothing matches these filters. Try changing or resetting them.",
+    "m2": "m²",
+    "eur": "€"
+  },
+  "types": {
+    "Apartment": "Apartment",
+    "Villa": "Villa",
+    "House": "House",
+    "Land": "Land",
+    "Hotel": "Hotel",
+    "Office": "Office",
+    "Commercial property": "Commercial property"
+  },
+  "cities": {
+    "Corce": "Korçë",
+    "Delvine": "Delvinë",
+    "Durres": "Durrës",
+    "Kavaje": "Kavajë",
+    "Lukove": "Lukovë",
+    "Maminas": "Maminas",
+    "Qerret": "Qerret",
+    "Saranda": "Sarandë",
+    "Shengjin": "Shëngjin",
+    "Shijak": "Shijak",
+    "Spille": "Spille",
+    "Tirana": "Tirana",
+    "Vlore": "Vlorë"
+  },
+  "card": {
+    "price": "Price",
+    "condition": "Condition",
+    "perMonth": "/ month",
+    "prevPhoto": "Previous photo",
+    "nextPhoto": "Next photo",
+    "expand": "Open photos full screen",
+    "area": "Area",
+    "rooms": "Rooms",
+    "bathrooms": "Bathrooms",
+    "noPhoto": "No photo"
+  },
+  "pagination": {
+    "prev": "Previous page",
+    "next": "Next page",
+    "page": "Page {page}"
+  },
+  "property": {
+    "propertyInfo": "Short info",
+    "city": "City:",
+    "type": "Type:",
+    "roomsNumber": "Rooms:",
+    "areaCertified": "Area (certificate):",
+    "areaAct": "Area:",
+    "bathrooms": "Bathrooms:",
+    "condition": "Condition:",
+    "price": "Price",
+    "sell": "Sale",
+    "rent": "Rent",
+    "btnSubmitReq": "Submit a request",
+    "btnContactUS": "Contact us",
+    "allPhotos": "All photos ({count})",
+    "description": "Description",
+    "video": "Video",
+    "playVideo": "Play video",
+    "map": "View on Google map",
+    "realtor": "Engaged in the object:",
+    "realtorName": "Kovalevskiy Alexandr",
+    "similar": "Similar properties",
+    "catalogue": "Catalogue",
+    "breadcrumbs": "Breadcrumbs",
+    "mapShort": "On the map"
+  },
+  "modal": {
+    "contactUs": "Contact us",
+    "submitRequest": "Submit a request",
+    "submit": "Submit",
+    "close": "Close",
+    "phone": "Phone number:",
+    "messengers": "Messengers:",
+    "interestedIn": "You are interested in (choose an option):",
+    "buy": "Buy",
+    "rent": "Rent"
+  },
+  "form": {
+    "name": "Name",
+    "namePlaceholder": "Enter your name",
+    "phone": "Phone",
+    "phonePlaceholder": "For example +123456789",
+    "validPhone": "Valid phone number is required",
+    "email": "Email",
+    "emailPlaceholder": "Enter your email",
+    "validEmail": "Valid email is required",
+    "message": "Message",
+    "textareaPlaceholder": "Enter your message",
+    "toastSuccess": "Your data was successfully sent to us. Thank you",
+    "toastFailure": "Ooops, something went wrong. Try again, please"
+  },
+  "footer": {
+    "usefulLinks": "Useful links",
+    "privacy": "Privacy policy",
+    "listing": "Listing",
+    "contacts": "Contact",
+    "contactDetails": "Contact details",
+    "address": "Bulevardi Dyrrah, Durrës, Albania",
+    "viewOnMap": "View on Google map",
+    "rights": "Cactus. Made with love",
+    "createdBy": "Created by"
+  },
+  "lightbox": {
+    "close": "Close",
+    "prev": "Previous photo",
+    "next": "Next photo",
+    "zoom": "Zoom",
+    "thumbnails": "Thumbnails"
+  },
+  "privacy": {
+    "title": "Privacy policy",
+    "content": [
+      {
+        "title": "Use and Transfer of Information",
+        "text": "We use the information you provide solely for the purposes related to your request or inquiry. We do not transfer your personal information to third parties without your consent, except when it is necessary in accordance with applicable law. Your data may also be used to send information about our services or products if you have given your consent."
+      },
+      {
+        "title": "Information Security",
+        "text": "We take all necessary measures to protect the information you provide from unauthorized access, use, or disclosure. However, we cannot guarantee absolute security of data transmission over the internet."
+      },
+      {
+        "title": "Links to Third-Party Sites",
+        "text": "Our site may contain links to third-party sites. We are not responsible for the privacy policies or information protection practices of such sites."
+      },
+      {
+        "title": "Changes to Privacy Policy",
+        "text": "We may update our Privacy Policy from time to time. Any changes will be posted on this page with the date of the last update indicated."
+      },
+      {
+        "title": "Contact Us",
+        "text": "If you have any questions or suggestions regarding our Privacy Policy, please contact us at: cactusbusines@gmail.com"
+      }
+    ]
+  }
+}

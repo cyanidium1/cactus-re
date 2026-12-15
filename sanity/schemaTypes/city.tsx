@@ -2,13 +2,14 @@ import {defineType, defineField} from 'sanity'
 
 const city = defineType({
   name: 'city',
-  title: 'City',
+  title: 'Город',
   type: 'document',
   fields: [
     defineField({
       name: 'name',
-      title: 'City Name',
+      title: 'Название города (латиницей, как в фильтре сайта)',
       type: 'string',
+      validation: (rule) => rule.required().error('Укажите название города'),
     }),
   ],
 })

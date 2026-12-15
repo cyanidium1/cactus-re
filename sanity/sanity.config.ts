@@ -1,21 +1,34 @@
 import {defineConfig} from 'sanity'
 import {structureTool} from 'sanity/structure'
 import {visionTool} from '@sanity/vision'
+import {ruKZLocale} from '@sanity/locale-ru-kz'
 import {schemaTypes} from './schemaTypes'
-import './styles.css'
-// import {theme} from 'https://themer.sanity.build/api/hues?preset=dew'
-// const {createTheme, hues} = await import('https://themer.sanity.build/api/hues?preset=dew')
-const SANITY_STUDIO_PROJECT_ID = process.env.SANITY_STUDIO_PROJECT_ID as string
+
+const SANITY_STUDIO_PROJECT_ID = process.env.SANITY_STUDIO_PROJECT_ID || 'e3a1f8cg'
 
 export default defineConfig({
-  // theme: createTheme({...hues, primary: {...hues.primary, mid: '#dae501'}}),
   name: 'default',
-  title: 'cactus',
+  title: 'Cactus Real Estate',
 
   projectId: SANITY_STUDIO_PROJECT_ID,
   dataset: 'production',
 
-  plugins: [structureTool(), visionTool()],
+  plugins: [
+    structureTool({
+      structure: (S) =>
+        S.list()
+          .title('Контент')
+          .items([
+            S.documentTypeListItem('property').title('Объекты'),
+            S.divider(),
+            S.documentTypeListItem('city').title('Города'),
+            S.documentTypeListItem('typeOfProperty').title('Типы недвижимости'),
+            S.documentTypeListItem('sellOrRent').title('Продажа / аренда'),
+          ]),
+    }),
+    visionTool(),
+    ruKZLocale({title: 'Русский'}),
+  ],
 
   schema: {
     types: schemaTypes,
