@@ -18,7 +18,7 @@ import {
   type Range,
   type RoomKey,
 } from "@/lib/catalog/filters";
-import { Sliders, XIcon } from "@/components/ui/icons";
+import { Sliders, XIcon, ArrowRight } from "@/components/ui/icons";
 import { useBodyLock } from "@/components/ui/useBodyLock";
 import { cn } from "@/lib/cn";
 import { scrollToResults, useCatalog } from "./CatalogProvider";
@@ -71,7 +71,7 @@ export function CatalogFilters({ index, cities, types }: Props) {
         <div className="grid grid-cols-2 items-end gap-4 lg:grid-cols-[auto_repeat(4,minmax(0,1fr))]">
           <div className="col-span-2 lg:col-span-1">
             <span className="label">{t("property")}</span>
-            <div className="flex rounded-xl border border-[#d5dedb] p-1 *:flex-1 lg:*:flex-none dark:border-[#1f2d31]" role="radiogroup" aria-label={t("property")}>
+            <div className="flex rounded-full bg-black/[0.05] p-1 *:flex-1 lg:*:flex-none dark:bg-[#1b1f21]" role="radiogroup" aria-label={t("property")}>
               {DEALS.map((d) => (
                 <button
                   key={d || "all"}
@@ -80,8 +80,8 @@ export function CatalogFilters({ index, cities, types }: Props) {
                   aria-checked={(filters.deal ?? "") === d}
                   onClick={() => apply(withDeal(filters, d || undefined))}
                   className={cn(
-                    "h-[2.15rem] rounded-lg px-3.5 text-sm font-semibold whitespace-nowrap transition-colors",
-                    (filters.deal ?? "") === d ? "bg-[#11693d] text-white" : "hover:bg-[#11693d]/10",
+                    "h-9 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-colors",
+                    (filters.deal ?? "") === d ? "bg-[#11693d] text-white" : "hover:text-[#22c55e]",
                   )}
                 >
                   {dealLabel(d)}
@@ -122,8 +122,12 @@ export function CatalogFilters({ index, cities, types }: Props) {
             <button type="button" className="btn btn-outline" onClick={() => apply(reset(filters))} disabled={!active}>
               {t("reset")}
             </button>
-            <button type="button" className="btn btn-primary min-w-40" onClick={() => scrollToResults()}>
-              {t("search")}
+            {/* Domlivo button: the pill and its round arrow are one control */}
+            <button type="button" className="group/go inline-flex items-center gap-1" onClick={() => scrollToResults()}>
+              <span className="btn btn-primary min-w-40 group-hover/go:bg-[#15803d]">{t("search")}</span>
+              <span className="grid size-11 place-items-center rounded-full bg-[#11693d] text-white transition-transform group-hover/go:translate-x-0.5 group-hover/go:bg-[#15803d]" aria-hidden="true">
+                <ArrowRight size={18} />
+              </span>
             </button>
           </div>
         </div>
@@ -131,7 +135,7 @@ export function CatalogFilters({ index, cities, types }: Props) {
 
       {/* Phones: deal tabs + one Filters button that opens a sheet */}
       <div className="tile p-3 md:hidden" data-catalog-filters>
-        <div className="grid grid-cols-3 gap-1 rounded-xl bg-black/[0.04] p-1 dark:bg-white/[0.05]" role="radiogroup" aria-label={t("property")}>
+        <div className="grid grid-cols-3 gap-1 rounded-full bg-black/[0.05] p-1 dark:bg-[#1b1f21]" role="radiogroup" aria-label={t("property")}>
           {DEALS.map((d) => (
             <button
               key={d || "all"}
@@ -140,7 +144,7 @@ export function CatalogFilters({ index, cities, types }: Props) {
               aria-checked={(filters.deal ?? "") === d}
               onClick={() => apply(withDeal(filters, d || undefined))}
               className={cn(
-                "h-10 rounded-lg text-[15px] font-semibold transition-colors",
+                "h-10 rounded-full text-[15px] font-semibold transition-colors",
                 (filters.deal ?? "") === d ? "bg-[#11693d] text-white shadow" : "text-[#33413e] dark:text-[#cfd8d5]",
               )}
             >
@@ -193,7 +197,7 @@ function FilterSheet({ items, cities, types, onClose }: { items: ReturnType<type
   return createPortal(
     <div className="fixed inset-0 z-[120] flex flex-col justify-end" role="dialog" aria-modal="true" aria-label={t("filters")}>
       <div className="absolute inset-0 animate-fade-in bg-black/60" onClick={onClose} aria-hidden="true" />
-      <div className="relative flex max-h-[92dvh] animate-sheet-up flex-col rounded-t-2xl bg-white text-[#0b1215] dark:bg-[#0d1518] dark:text-[#e6ecea]">
+      <div className="relative flex max-h-[92dvh] animate-sheet-up flex-col rounded-t-2xl bg-white text-[#0b1215] dark:bg-[#111415] dark:text-[#e6ecea]">
         <div className="flex items-center justify-between border-b border-black/5 px-5 py-3 dark:border-white/10">
           <h2 className="font-display text-lg font-semibold">{t("filters")}</h2>
           <button type="button" onClick={onClose} aria-label={tn("close")} className="grid size-10 place-items-center rounded-full hover:bg-black/5 dark:hover:bg-white/10">

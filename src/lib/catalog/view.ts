@@ -23,7 +23,9 @@ export type CardData = {
 
 export function pick(locale: Locale, ru?: string | null, en?: string | null): string {
   const a = clean(locale === "ru" ? ru : en);
-  return a || clean(locale === "ru" ? en : ru);
+  const v = a || clean(locale === "ru" ? en : ru);
+  // a Russian word left in an English field ("Студия with sea view") reads as English
+  return locale === "en" && a ? a.replace(/Студи[яию]/g, "Studio").replace(/студи[яию]/g, "studio") : v;
 }
 
 export function propertyPhotos(p: Pick<RawProperty, "mainPhoto" | "allPhotos">): Photo[] {

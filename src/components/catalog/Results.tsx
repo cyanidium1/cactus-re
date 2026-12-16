@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { CardData } from "@/lib/catalog/view";
 import { activeFilterCount, EMPTY_FILTERS, filtersToQuery } from "@/lib/catalog/filters";
@@ -10,6 +10,7 @@ import { useCatalog } from "./CatalogProvider";
 import { PropertyCard } from "./PropertyCard";
 import { Pagination } from "./Pagination";
 import { isReturnVisit, readFeed, writeFeed, type FeedSnapshot } from "./origin";
+import { LazyHydrate, markHydrated } from "./LazyHydrate";
 
 type Batch = { cards: CardData[]; page: number; totalPages: number; total: number };
 
@@ -73,7 +74,8 @@ export function Results({ cards, page, totalPages, total }: { cards: CardData[];
         });
       }
     } else {
-      setExtra([]);
+      // no new array when there is nothing to drop: an extra render now would touch the sleeping cards
+      setExtra((x) => (x.length ? [] : x));
       setLast(page);
       restoreTo.current = null;
     }
@@ -127,6 +129,25 @@ export function Results({ cards, page, totalPages, total }: { cards: CardData[];
   }, [cards, extra]);
 
   const hasMore = last < totalPages;
+
+  useEffect(() => markHydrated(), []);
+
+  // One element per card, reused while the card and the view stay the same: a card still
+  // waiting for lazy hydration must never get new props (React would drop its server HTML).
+  const elements = useRef(new Map<string, { card: CardData; view: string; el: React.ReactElement }>());
+  const cardEls = shown.map((c, i) => {
+    const prev = elements.current.get(c.id);
+    if (prev && prev.card === c && prev.view === filters.view) return prev.el;
+    const el = (
+      <Suspense key={c.id} fallback={null}>
+        <LazyHydrate id={c.id}>
+          <PropertyCard card={c} view={filters.view} priority={i < 2} />
+        </LazyHydrate>
+      </Suspense>
+    );
+    elements.current.set(c.id, { card: c, view: filters.view, el });
+    return el;
+  });
 
   // The next batch is fetched ahead and the first photo of each card warmed,
   // so "Show more" appends at once.
@@ -195,17 +216,16 @@ export function Results({ cards, page, totalPages, total }: { cards: CardData[];
         aria-busy={pending || loading}
         data-results
       >
-        {shown.map((c, i) => (
-          <PropertyCard key={c.id} card={c} view={filters.view} priority={i < 2} />
-        ))}
+        {/* One Suspense boundary per card; cards below the fold hydrate lazily (LazyHydrate). */}
+        {cardEls}
         {loading &&
           Array.from({ length: Math.min(filters.perPage, total - shown.length, 6) }, (_, i) => (
-            <div key={`sk${i}`} className="overflow-hidden rounded-2xl bg-white shadow-[var(--shadow-card)] dark:bg-[#0d1518]" aria-hidden="true" data-skeleton>
-              <div className="aspect-[4/3] animate-pulse bg-[#dfe6e3] dark:bg-[#121d21]" />
+            <div key={`sk${i}`} className="overflow-hidden rounded-2xl bg-white shadow-[var(--shadow-card)] dark:bg-[#111415]" aria-hidden="true" data-skeleton>
+              <div className="aspect-[4/3] animate-pulse bg-[#dfe6e3] dark:bg-[#1b1f21]" />
               <div className="space-y-3 p-4 sm:p-5">
-                <div className="h-6 w-1/3 animate-pulse rounded bg-[#dfe6e3] dark:bg-[#121d21]" />
-                <div className="h-4 w-4/5 animate-pulse rounded bg-[#dfe6e3] dark:bg-[#121d21]" />
-                <div className="h-4 w-3/5 animate-pulse rounded bg-[#dfe6e3] dark:bg-[#121d21]" />
+                <div className="h-6 w-1/3 animate-pulse rounded bg-[#dfe6e3] dark:bg-[#1b1f21]" />
+                <div className="h-4 w-4/5 animate-pulse rounded bg-[#dfe6e3] dark:bg-[#1b1f21]" />
+                <div className="h-4 w-3/5 animate-pulse rounded bg-[#dfe6e3] dark:bg-[#1b1f21]" />
               </div>
             </div>
           ))}

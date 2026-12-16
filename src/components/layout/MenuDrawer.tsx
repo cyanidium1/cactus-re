@@ -56,7 +56,7 @@ export function MenuDrawer() {
           <div className="fixed inset-0 z-[110]" role="dialog" aria-modal="true" aria-label={t("menu")}>
             <div className="absolute inset-0 animate-fade-in bg-black/60" onClick={() => setOpen(false)} aria-hidden="true" />
             <div
-              className="absolute inset-y-0 right-0 flex w-[min(340px,88vw)] max-w-full animate-drawer-in flex-col bg-white text-[#0b1215] shadow-2xl dark:bg-[#05090b] dark:text-[#e6ecea]"
+              className="absolute inset-y-0 right-0 flex w-[min(340px,88vw)] max-w-full animate-drawer-in flex-col bg-white text-[#0b1215] shadow-2xl dark:bg-[#000000] dark:text-[#e6ecea]"
               style={{ paddingBottom: "env(safe-area-inset-bottom)", ...(spot ? { width: spot.width, paddingRight: Math.max(0, spot.right - 8) } : {}) }}
             >
               {/* The X sits exactly where the burger is: same row height and edge. */}

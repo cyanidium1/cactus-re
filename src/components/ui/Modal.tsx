@@ -61,7 +61,7 @@ export function Modal({ open, onClose, title, closeLabel, children, className }:
         aria-modal="true"
         aria-labelledby={titleId}
         className={cn(
-          "relative z-10 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-white text-[#0b1215] shadow-2xl animate-sheet-up sm:max-w-lg sm:rounded-2xl sm:animate-fade-in dark:bg-[#0d1518] dark:text-[#e6ecea]",
+          "relative z-10 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-white text-[#0b1215] shadow-2xl animate-sheet-up sm:max-w-lg sm:rounded-2xl sm:animate-fade-in dark:bg-[#111415] dark:text-[#e6ecea]",
           className,
         )}
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}

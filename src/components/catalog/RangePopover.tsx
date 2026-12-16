@@ -54,7 +54,7 @@ export function RangePopover({ kind, label, value, presets, onApply, align = "le
           role="dialog"
           aria-label={label}
           className={cn(
-            "absolute top-full z-40 mt-2 w-[22rem] animate-fade-in rounded-2xl border border-black/10 bg-white p-4 shadow-2xl dark:border-white/10 dark:bg-[#121d21]",
+            "absolute top-full z-40 mt-2 w-[22rem] animate-fade-in rounded-2xl border border-black/10 bg-white p-4 shadow-2xl dark:border-white/10 dark:bg-[#1b1f21]",
             align === "right" ? "right-0" : "left-0",
           )}
         >

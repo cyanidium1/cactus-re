@@ -13,10 +13,10 @@
   --color-brand-400: #22c55e;
   --color-brand-300: #4ade80;
 
-  --color-ink: #05090b;
-  --color-panel: #0d1518;
-  --color-panel-2: #121d21;
-  --color-line: #1f2d31;
+  --color-ink: #000000;
+  --color-panel: #111415;
+  --color-panel-2: #1b1f21;
+  --color-line: #2a3033;
 
   --breakpoint-xs: 375px;
 
@@ -56,7 +56,7 @@
 
 @layer base {
   html {
-    background-color: #f6f8f7;
+    background-color: #f3f5f4;
     color: #0b1215;
     overflow-x: clip;
     -webkit-tap-highlight-color: transparent;
@@ -108,15 +108,16 @@
     }
   }
 
-  /* Surfaces: flat tiles, one hairline, the green glow on hover (kept from the old site). */
+  /* Surfaces as on Domlivo: flat rounded tiles on the page colour (black at night),
+     fields a step lighter than their tile, no borders; the green glow stays for hover. */
   .tile {
-    border-radius: 1rem;
+    border-radius: 1.5rem;
     background: #fff;
-    box-shadow: var(--shadow-card);
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
   }
   .dark .tile {
     background: var(--color-panel);
-    box-shadow: var(--shadow-glow-soft);
+    box-shadow: none;
   }
 
   .btn {
@@ -125,8 +126,8 @@
     justify-content: center;
     gap: 0.5rem;
     min-height: 2.75rem;
-    padding: 0 1.25rem;
-    border-radius: 0.75rem;
+    padding: 0 1.4rem;
+    border-radius: 999px;
     font-weight: 600;
     font-size: 0.95rem;
     line-height: 1;
@@ -147,11 +148,11 @@
     box-shadow: var(--shadow-glow);
   }
   .btn-outline {
-    border: 1px solid var(--color-brand-500);
-    color: var(--color-brand);
+    border: 1px solid rgb(15 23 42 / 0.14);
+    color: inherit;
   }
   .dark .btn-outline {
-    color: var(--color-brand-300);
+    border-color: rgb(255 255 255 / 0.16);
   }
   .btn-outline:hover {
     background: var(--color-brand);
@@ -172,15 +173,14 @@
     min-height: 2.5rem;
     padding: 0 0.9rem;
     border-radius: 999px;
-    border: 1px solid #d5dedb;
-    background: #fff;
+    border: 1px solid transparent;
+    background: rgb(15 23 42 / 0.05);
     font-size: 0.9rem;
     font-weight: 500;
     white-space: nowrap;
     transition: background-color 0.15s, border-color 0.15s, color 0.15s;
   }
   .dark .chip {
-    border-color: var(--color-line);
     background: var(--color-panel-2);
   }
   .chip:hover {
@@ -198,10 +198,7 @@
     cursor: default;
   }
   .chip:disabled:hover {
-    border-color: #d5dedb;
-  }
-  .dark .chip:disabled:hover {
-    border-color: var(--color-line);
+    border-color: transparent;
   }
 
   .field {
@@ -209,15 +206,14 @@
     align-items: center;
     width: 100%;
     min-height: 2.75rem;
-    border-radius: 0.75rem;
-    border: 1px solid #d5dedb;
-    background: #fff;
-    padding: 0 0.85rem;
+    border-radius: 0.85rem;
+    border: 1px solid transparent;
+    background: rgb(15 23 42 / 0.05);
+    padding: 0 0.9rem;
     font-size: 1rem;
     transition: border-color 0.15s, box-shadow 0.15s;
   }
   .dark .field {
-    border-color: var(--color-line);
     background: var(--color-panel-2);
   }
   .field:hover,
@@ -238,9 +234,9 @@
   .label {
     display: block;
     margin-bottom: 0.4rem;
-    font-size: 0.8rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
     color: #5b6b68;
   }
   .dark .label {
@@ -262,6 +258,13 @@
 }
 
 @layer utilities {
+  .heading-caps {
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.12;
+  }
   .no-scrollbar {
     scrollbar-width: none;
   }

@@ -69,6 +69,7 @@ export const ListIcon = (p: P) => (
     <path d="M14 6h7M14 9h4M14 16h7M14 19h4" />
   </Stroke>
 );
+export const ArrowRight = (p: P) => <Stroke {...p}><path d="M5 12h14M13 6l6 6-6 6" /></Stroke>;
 export const ArrowUp = (p: P) => <Stroke {...p}><path d="M12 19V5M5 12l7-7 7 7" /></Stroke>;
 export const Sun = (p: P) => (
   <Stroke {...p}>

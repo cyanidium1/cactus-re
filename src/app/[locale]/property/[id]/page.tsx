@@ -141,7 +141,7 @@ export default async function PropertyPage({ params }: Props) {
       { "@type": "ListItem", position: crumbs.length + 2, name: title },
     ],
   };
-  const sectionTitle = "font-display text-lg font-semibold lg:text-xl";
+  const sectionTitle = "text-lg font-semibold lg:text-xl";
 
   return (
     <>
@@ -151,7 +151,7 @@ export default async function PropertyPage({ params }: Props) {
         {/* Title row (Domlivo): what and where on the left, how much and what to do on the right. */}
         <div className="mt-3 grid items-start gap-4 lg:mt-4 lg:grid-cols-12 lg:gap-10">
           <div className="min-w-0 lg:col-span-8">
-            <h1 className="font-display text-[1.35rem] leading-tight font-semibold text-balance [overflow-wrap:anywhere] sm:text-[1.6rem] lg:text-[2rem]">{title}</h1>
+            <h1 className="heading-caps text-[1.2rem] text-balance [overflow-wrap:anywhere] sm:text-[1.5rem] lg:text-[1.85rem]">{title}</h1>
             {p.city && (
               <p className="mt-1.5 flex items-center gap-1.5 text-[15px] text-[#5b6b68] dark:text-[#93a3a0]">
                 <MapPin size={16} className="shrink-0" /> {labels.city(p.city)}

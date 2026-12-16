@@ -35,7 +35,7 @@ export function PropertyGallery({ photos, title }: { photos: Photo[]; title: str
           data-gallery-strip
         >
           {photos.map((p, i) => (
-            <button key={p.id} type="button" className="relative aspect-[4/3] w-full shrink-0 snap-center bg-[#121d21]" onClick={() => setOpen(i)} aria-label={`${tc("expand")} ${i + 1}`}>
+            <button key={p.id} type="button" className="relative aspect-[4/3] w-full shrink-0 snap-center bg-[#1b1f21]" onClick={() => setOpen(i)} aria-label={`${tc("expand")} ${i + 1}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={photoUrl(p, 800)}
@@ -57,7 +57,7 @@ export function PropertyGallery({ photos, title }: { photos: Photo[]; title: str
 
       {/* Desktop */}
       <div className="hidden h-[30rem] gap-2 overflow-hidden rounded-2xl md:grid md:grid-cols-4 md:grid-rows-2 lg:h-[34rem]">
-        <button type="button" onClick={() => setOpen(0)} className={`group relative overflow-hidden bg-[#121d21] ${tiles.length ? "col-span-2 row-span-2" : "col-span-4 row-span-2"}`} aria-label={tc("expand")} data-gallery-main>
+        <button type="button" onClick={() => setOpen(0)} className={`group relative overflow-hidden bg-[#1b1f21] ${tiles.length ? "col-span-2 row-span-2" : "col-span-4 row-span-2"}`} aria-label={tc("expand")} data-gallery-main>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={photoUrl(photos[0], 1080)}
@@ -77,7 +77,7 @@ export function PropertyGallery({ photos, title }: { photos: Photo[]; title: str
               key={p.id}
               type="button"
               onClick={() => setOpen(i)}
-              className={`group relative overflow-hidden bg-[#121d21] ${tiles.length === 1 ? "col-span-2 row-span-2" : tiles.length === 2 ? "col-span-2" : tiles.length === 3 && k === 2 ? "col-span-2" : ""}`}
+              className={`group relative overflow-hidden bg-[#1b1f21] ${tiles.length === 1 ? "col-span-2 row-span-2" : tiles.length === 2 ? "col-span-2" : tiles.length === 3 && k === 2 ? "col-span-2" : ""}`}
               aria-label={`${tc("expand")} ${i + 1}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}

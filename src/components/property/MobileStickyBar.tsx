@@ -38,7 +38,7 @@ export function MobileStickyBar({
     "grid size-11 shrink-0 place-items-center rounded-xl border border-black/10 text-[#11693d] transition-colors hover:border-[#16a34a] dark:border-white/15 dark:text-[#4ade80]";
   return (
     <div
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-black/5 bg-white lg:hidden dark:border-white/10 dark:bg-[#05090b]"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-black/5 bg-white lg:hidden dark:border-white/10 dark:bg-[#000000]"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       data-sticky-bar
     >

@@ -9,10 +9,13 @@ export async function Header() {
   const t = await getTranslations("meta");
   return (
     <header
-      className="sticky top-0 z-50 border-b border-black/5 bg-white dark:border-white/10 dark:bg-black"
-      style={{ paddingTop: "env(safe-area-inset-top)" }}
+      className="sticky top-0 z-50 bg-[#f3f5f4] pb-2 dark:bg-black"
+      style={{ paddingTop: "calc(env(safe-area-inset-top) + 0.5rem)" }}
     >
-      <div className="container-x grid h-16 grid-cols-[1fr_auto] items-center gap-3 lg:grid-cols-[1fr_auto_1fr]">
+      {/* Domlivo-style floating bar: a rounded panel on a solid strip of the page colour
+          (solid, so nothing scrolls visibly under the iPhone address bar) */}
+      <div className="container-x">
+        <div className="grid h-14 grid-cols-[1fr_auto] items-center gap-3 rounded-full border border-black/[0.06] bg-white pr-2 pl-5 shadow-[0_8px_24px_-16px_rgb(15_23_42/0.35)] lg:grid-cols-[1fr_auto_1fr] lg:pl-3 dark:border-white/[0.08] dark:bg-[#111415] dark:shadow-none">
         <Socials className="hidden lg:flex" />
         <Link href="/" aria-label={t("siteName")} className="justify-self-start text-[#11693d] lg:justify-self-center dark:text-white">
           <Logo className="h-7 w-auto sm:h-8" />
@@ -20,6 +23,7 @@ export async function Header() {
         <div className="flex items-center justify-end gap-2">
           <LanguageSwitch className="hidden sm:inline-flex" />
           <MenuDrawer />
+        </div>
         </div>
       </div>
     </header>

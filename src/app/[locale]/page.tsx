@@ -55,7 +55,7 @@ export default async function HomePage({ params, searchParams }: Props) {
   return (
     <CatalogProvider filters={{ ...filters, page }}>
       <Hero />
-      <div className="container-x relative z-30 -mt-12 lg:-mt-16">
+      <div className="container-x relative z-30 mt-3">
         <CatalogFilters index={toCompact(index)} cities={cities} types={types} />
       </div>
       <section id="results" className="container-x mt-7 scroll-mt-24 lg:mt-8" aria-labelledby="results-title">

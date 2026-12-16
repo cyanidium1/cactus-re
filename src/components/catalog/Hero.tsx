@@ -2,16 +2,20 @@ import { getTranslations } from "next-intl/server";
 
 const DESKTOP = [1080, 1600, 2400];
 
-/** Same three photos and title as before; light webp files, CSS-only crossfade. */
+/**
+ * Same three photos and title as before, laid out as on Domlivo: a rounded
+ * photo tile inside the page container, the title in capitals at the lower
+ * left. Light webp files, CSS-only crossfade.
+ */
 export async function Hero() {
   const t = await getTranslations("hero");
   return (
-    <section className="relative isolate overflow-hidden bg-[#0b1215]">
-      <div className="relative h-[min(72vw,26rem)] sm:h-[22rem] lg:h-[27rem]">
+    <section className="container-x">
+      <div className="relative isolate h-[min(82vw,22rem)] overflow-hidden rounded-[1.75rem] bg-[#0b1215] sm:h-[22rem] lg:h-[26rem]">
         {[1, 2, 3].map((n) => (
           <picture key={n} className="hero-slide" aria-hidden={n !== 1}>
             <source media="(max-width: 639px)" srcSet={`/images/hero/slider${n}-640.webp`} />
-            <source media="(min-width: 640px)" srcSet={DESKTOP.map((w) => `/images/hero/slider${n}-${w}.webp ${w}w`).join(", ")} sizes="100vw" />
+            <source media="(min-width: 640px)" srcSet={DESKTOP.map((w) => `/images/hero/slider${n}-${w}.webp ${w}w`).join(", ")} sizes="(min-width: 1240px) 1200px, 100vw" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={`/images/hero/slider${n}-1600.webp`}
@@ -23,25 +27,13 @@ export async function Hero() {
             />
           </picture>
         ))}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/25 to-black/55" />
-        <div className="container-x relative flex h-full flex-col items-center justify-center pb-14 text-center lg:pb-20">
-          <h1 className="font-display text-[1.3rem] leading-[1.18] font-semibold sm:text-display text-white drop-shadow-[0_2px_16px_rgb(0_0_0/0.45)]">
-            {t("line1")}
-            <br />
-            {t("line2")}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-black/10" />
+        <div className="relative flex h-full flex-col justify-end p-5 sm:p-8 lg:p-10">
+          <h1 className="heading-caps max-w-[22ch] text-[1.25rem] text-white sm:text-[1.9rem] lg:text-[2.6rem]">
+            {t("line1")} {t("line2")}
           </h1>
         </div>
       </div>
-      {/* the old site's wave under the photo */}
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 2372 144"
-        preserveAspectRatio="none"
-        className="pointer-events-none absolute -bottom-px left-1/2 h-[clamp(1.75rem,4vw,4.5rem)] w-[150%] -translate-x-1/2 fill-[#f6f8f7] dark:fill-[#05090b]"
-      >
-        <path d="M237 95.5V144h1897V63h-2.7c-1.6 0-10.2.7-19.3 1.5-22.2 1.9-89.7 7-126 9.5-492.4 33.3-1102.6 33.3-1595 0-50.9-3.5-137.5-10.1-149.2-11.5l-4.8-.6z" />
-        <rect x="0" y="129" width="2372" height="15" />
-      </svg>
     </section>
   );
 }

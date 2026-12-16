@@ -110,7 +110,7 @@ export function Listbox({ label, value, options, onChange, className, buttonClas
           aria-activedescendant={`${id}-o${active}`}
           tabIndex={-1}
           className={cn(
-            "absolute z-40 max-h-72 min-w-full animate-fade-in overflow-y-auto overscroll-contain rounded-xl border border-black/10 bg-white p-1.5 shadow-2xl dark:border-white/10 dark:bg-[#121d21]",
+            "absolute z-40 max-h-72 min-w-full animate-fade-in overflow-y-auto overscroll-contain rounded-xl border border-black/10 bg-white p-1.5 shadow-2xl dark:border-white/10 dark:bg-[#1b1f21]",
             up ? "bottom-full mb-2" : "top-full mt-2",
             align === "right" ? "right-0" : "left-0",
           )}

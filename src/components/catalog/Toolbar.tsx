@@ -28,7 +28,7 @@ export function Toolbar({ total }: { total: number }) {
   const wideView = filters.view === "list" ? "list" : "grid";
 
   const toggle = (views: { v: ViewMode; icon: React.ReactNode; label: string }[], current: ViewMode, cls: string) => (
-    <div className={cn("shrink-0 rounded-xl border border-[#d5dedb] p-1 dark:border-[#1f2d31]", cls)} role="group" aria-label={t("view")}>
+    <div className={cn("shrink-0 rounded-full bg-black/[0.05] p-1 dark:bg-[#1b1f21]", cls)} role="group" aria-label={t("view")}>
       {views.map(({ v, icon, label }) => (
         <button
           key={v}
@@ -37,7 +37,7 @@ export function Toolbar({ total }: { total: number }) {
           aria-label={label}
           title={label}
           onClick={() => setView(v)}
-          className={cn("grid size-8 place-items-center rounded-lg transition-colors", current === v ? "bg-[#11693d] text-white" : "hover:bg-[#11693d]/10")}
+          className={cn("grid size-8 place-items-center rounded-full transition-colors", current === v ? "bg-[#11693d] text-white" : "hover:text-[#22c55e]")}
           data-view={v}
         >
           {icon}
@@ -52,7 +52,7 @@ export function Toolbar({ total }: { total: number }) {
         <span className="sm:hidden">{t("count", { count: total })}</span>
         <span className="max-sm:hidden">{t("found", { count: total })}</span>
       </p>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
         <Listbox
           inlineLabel
           bare
@@ -61,7 +61,7 @@ export function Toolbar({ total }: { total: number }) {
           value={filters.sort}
           options={SORT_KEYS.map((k) => ({ value: k, label: t(SORT_LABEL[k]) }))}
           onChange={(v) => apply({ ...filters, sort: v as SortKey })}
-          buttonClassName="min-h-10 gap-1.5 px-3 text-sm sm:text-[15px]"
+          buttonClassName="min-h-9 gap-1 rounded-full px-3 text-[13px] sm:min-h-10 sm:gap-1.5 sm:px-4 sm:text-[15px]"
           className="w-auto"
         />
         {toggle(

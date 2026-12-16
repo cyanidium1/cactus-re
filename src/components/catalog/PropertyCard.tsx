@@ -112,8 +112,9 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
     <article
       ref={root}
       className={cn(
-        "group/card relative isolate flex flex-col overflow-hidden rounded-2xl bg-white shadow-[var(--shadow-card)] transition-shadow duration-300 hover:shadow-[var(--shadow-glow)] dark:bg-[#0d1518] dark:shadow-[var(--shadow-glow-soft)] dark:hover:shadow-[var(--shadow-glow)]",
-        isList && "md:flex-row",
+        "group/card relative isolate flex flex-col overflow-hidden rounded-[1.5rem] bg-white p-2 shadow-[0_1px_2px_rgb(15_23_42/0.05)] transition-shadow duration-300 hover:shadow-[var(--shadow-glow)] dark:bg-[#111415] dark:shadow-none dark:hover:shadow-[var(--shadow-glow)]",
+        isList && "md:flex-row md:gap-2",
+        S && "max-sm:rounded-[1.1rem] max-sm:p-1.5",
       )}
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
@@ -129,7 +130,7 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
       data-card-id={card.id}
     >
       {/* Photo strip */}
-      <div ref={gallery} className={cn("relative aspect-[4/3] shrink-0 overflow-hidden overflow-clip bg-[#dfe6e3] dark:bg-[#121d21]", isList && "md:aspect-auto md:min-h-64 md:w-[38%]")} onScroll={pinScroll} data-card-gallery>
+      <div ref={gallery} className={cn("relative aspect-[4/3] shrink-0 overflow-hidden overflow-clip rounded-[1.1rem] bg-[#dfe6e3] dark:bg-[#1b1f21]", isList && "md:aspect-auto md:min-h-64 md:w-[38%]", S && "max-sm:rounded-[0.8rem]")} onScroll={pinScroll} data-card-gallery>
         {count ? (
           <div
             className={cn("absolute inset-0 flex", !drag && "transition-transform duration-300 ease-out")}
@@ -217,20 +218,33 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
             </span>
           </>
         )}
-        {card.typeLabel && (
-          <span className={cn("pointer-events-none absolute top-3 left-3 z-20 rounded-full bg-[#11693d] px-2.5 py-1 text-xs font-semibold text-white", S && "max-sm:top-2 max-sm:left-2 max-sm:max-w-[calc(100%-3rem)] max-sm:truncate max-sm:px-2 max-sm:py-0.5 max-sm:text-[11px]")}>
-            {card.typeLabel}
-          </span>
-        )}
       </div>
 
-      {/* Text */}
-      <div className={cn("flex flex-1 flex-col p-4 sm:p-5", isList && "md:p-6", S && "max-sm:p-2.5")}>
-        {/* Domlivo order: price first, then what it is, then one muted line of where and how big. */}
-        <div className="flex items-baseline justify-between gap-3">
-          <p className={cn("text-xl font-bold whitespace-nowrap tabular-nums", S && "max-sm:text-base")} data-card-price>
+      {/* Text, in Domlivo's order: where + what, the title, the price, then the facts as small pills */}
+      <div className={cn("flex flex-1 flex-col px-2.5 pt-3.5 pb-2.5 sm:px-3", isList && "md:justify-center md:px-5 md:py-4", S && "max-sm:px-1 max-sm:pt-2 max-sm:pb-1")}>
+        <div className="flex min-w-0 items-center justify-between gap-2 text-sm">
+          {card.cityLabel ? (
+            <p className={cn("flex min-w-0 items-center gap-1 font-medium text-[#33413e] dark:text-[#cfd8d5]", S && "max-sm:text-xs")}>
+              <MapPin size={15} className="shrink-0 text-[#16a34a]" /> <span className="truncate">{card.cityLabel}</span>
+            </p>
+          ) : (
+            <span />
+          )}
+          {card.typeLabel && (
+            <span className={cn("shrink-0 rounded-full bg-black/[0.05] px-2.5 py-0.5 text-xs font-medium text-[#33413e] dark:bg-white/[0.08] dark:text-[#cfd8d5]", S && "max-sm:hidden")} data-card-type>
+              {card.typeLabel}
+            </span>
+          )}
+        </div>
+        <h3 className={cn("mt-2 line-clamp-2 min-h-[2.6em] text-[15px] leading-snug font-semibold transition-colors group-hover/card:text-[#22c55e] sm:text-base", S && "max-sm:mt-1 max-sm:text-[13px] max-sm:font-medium")}>
+          <Link href={href} onClick={() => rememberCatalogOrigin(card.id)} className="after:absolute after:inset-0 after:z-10 after:content-['']" data-card-link>
+            {card.title}
+          </Link>
+        </h3>
+        <div className="mt-2 flex items-baseline justify-between gap-3">
+          <p className={cn("text-[1.35rem] font-bold whitespace-nowrap tabular-nums", S && "max-sm:text-base")} data-card-price>
             {card.price}
-            {card.isRent && <span className="ml-1 text-sm font-medium max-sm:text-xs text-[#5b6b68] dark:text-[#93a3a0]">{t("perMonth")}</span>}
+            {card.isRent && <span className="ml-1 text-sm font-medium text-[#5b6b68] max-sm:text-xs dark:text-[#93a3a0]">{t("perMonth")}</span>}
           </p>
           {card.condition && (
             <p className={cn("min-w-0 truncate text-xs text-[#5b6b68] first-letter:uppercase dark:text-[#93a3a0]", S && "max-sm:hidden")} title={`${t("condition")} ${card.condition}`}>
@@ -238,36 +252,26 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
             </p>
           )}
         </div>
-        <h3 className={cn("mt-1.5 line-clamp-2 min-h-[2.6em] text-[15px] leading-snug font-medium transition-colors group-hover/card:text-[#16a34a]", S && "max-sm:mt-1 max-sm:text-[13px]")}>
-          <Link href={href} onClick={() => rememberCatalogOrigin(card.id)} className="after:absolute after:inset-0 after:z-10 after:content-['']" data-card-link>
-            {card.title}
-          </Link>
-        </h3>
 
-        <ul className={cn("mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-black/5 pt-3 text-sm text-[#33413e] dark:border-white/10 dark:text-[#b8c4c1]", S && "max-sm:mt-2 max-sm:gap-x-2.5 max-sm:gap-y-1 max-sm:pt-2 max-sm:text-xs max-sm:[&_svg]:size-3.5")}>
-          {card.cityLabel && (
-            <li className={cn("flex min-w-0 items-center gap-1 text-[#5b6b68] dark:text-[#93a3a0]", S && "max-sm:w-full")}>
-              <MapPin size={14} className="shrink-0" /> <span className="truncate">{card.cityLabel}</span>
-            </li>
-          )}
+        <ul className={cn("mt-3 flex flex-wrap gap-1.5 text-[13px] text-[#33413e] dark:text-[#cfd8d5]", S && "max-sm:mt-1.5 max-sm:gap-1 max-sm:text-[11px]")}>
           {card.area && (
-            <li className="flex items-center gap-1.5 whitespace-nowrap" title={t("area")}>
-              <AreaIcon size={17} className="text-[#16a34a]" /> {card.area} {tf("m2")}
+            <li className={cn("flex items-center gap-1.5 rounded-full bg-black/[0.05] px-2.5 py-1 whitespace-nowrap dark:bg-white/[0.07]", S && "max-sm:gap-1 max-sm:px-1.5 max-sm:py-0.5")} title={t("area")}>
+              <AreaIcon size={15} className="shrink-0 text-[#22c55e]" /> {card.area} {tf("m2")}
             </li>
           )}
           {card.rooms && (
-            <li className="flex min-w-0 items-center gap-1.5" title={t("rooms")}>
-              <BedIcon size={17} className="shrink-0 text-[#16a34a]" /> <span className="truncate">{card.rooms}</span>
+            <li className={cn("flex min-w-0 items-center gap-1.5 rounded-full bg-black/[0.05] px-2.5 py-1 dark:bg-white/[0.07]", S && "max-sm:gap-1 max-sm:px-1.5 max-sm:py-0.5")} title={t("rooms")}>
+              <BedIcon size={15} className="shrink-0 text-[#22c55e]" /> <span className="truncate">{card.rooms}</span>
             </li>
           )}
           {card.bathrooms && (
-            <li className={cn("flex items-center gap-1.5 whitespace-nowrap", S && "max-sm:hidden")} title={t("bathrooms")}>
-              <BathIcon size={17} className="text-[#16a34a]" /> {card.bathrooms}
+            <li className={cn("flex items-center gap-1.5 rounded-full bg-black/[0.05] px-2.5 py-1 whitespace-nowrap dark:bg-white/[0.07]", S && "max-sm:hidden")} title={t("bathrooms")}>
+              <BathIcon size={15} className="shrink-0 text-[#22c55e]" /> {card.bathrooms}
             </li>
           )}
         </ul>
 
-        {isList && card.excerpt && <p className="mt-3 hidden text-sm leading-relaxed text-[#33413e] md:line-clamp-4 dark:text-[#b8c4c1]">{card.excerpt}</p>}
+        {isList && card.excerpt && <p className="mt-3 hidden text-sm leading-relaxed text-[#33413e] md:line-clamp-3 dark:text-[#b8c4c1]">{card.excerpt}</p>}
       </div>
 
       {viewer !== null && <Lightbox photos={photos} start={viewer} title={card.title} onClose={() => setViewer(null)} />}
