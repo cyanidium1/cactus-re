@@ -15,7 +15,7 @@ const Lightbox = dynamic(loadLightbox, { ssr: false });
 
 type Props = {
   card: CardData;
-  view?: "grid" | "list";
+  view?: "grid" | "list" | "small";
   /** first cards on the page: eager image + high fetch priority (LCP) */
   priority?: boolean;
 };
@@ -56,6 +56,8 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
   const count = photos.length;
   const href = `/property/${card.id}`;
   const isList = view === "list";
+  // two compact columns on phones; from 640 px it is the normal card
+  const S = view === "small";
 
   const go = useCallback((d: number) => setIndex((i) => (i + d + count) % count), [count]);
 
@@ -101,7 +103,7 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
     }
   }
 
-  const sizes = isList ? CARD_SIZES_LIST : CARD_SIZES_GRID;
+  const sizes = isList ? CARD_SIZES_LIST : S ? "(min-width: 1280px) 400px, (min-width: 1024px) 31vw, 48vw" : CARD_SIZES_GRID;
   const mounted = (i: number) => i === index || (near && (i === (index + 1) % count || i === (index - 1 + count) % count));
   const shownDots = Math.min(count, 5);
   const dotStart = Math.min(Math.max(0, index - 2), Math.max(0, count - shownDots));
@@ -110,7 +112,7 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
     <article
       ref={root}
       className={cn(
-        "group/card relative flex flex-col overflow-hidden rounded-2xl bg-white shadow-[var(--shadow-card)] transition-shadow duration-300 hover:shadow-[var(--shadow-glow)] dark:bg-[#0d1518] dark:shadow-[var(--shadow-glow-soft)] dark:hover:shadow-[var(--shadow-glow)]",
+        "group/card relative isolate flex flex-col overflow-hidden rounded-2xl bg-white shadow-[var(--shadow-card)] transition-shadow duration-300 hover:shadow-[var(--shadow-glow)] dark:bg-[#0d1518] dark:shadow-[var(--shadow-glow-soft)] dark:hover:shadow-[var(--shadow-glow)]",
         isList && "md:flex-row",
       )}
       onTouchStart={onTouchStart}
@@ -124,16 +126,17 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
         }
       }}
       data-card
+      data-card-id={card.id}
     >
       {/* Photo strip */}
-      <div ref={gallery} className={cn("relative aspect-[4/3] shrink-0 overflow-hidden bg-[#dfe6e3] dark:bg-[#121d21]", isList && "md:aspect-auto md:min-h-64 md:w-[38%]")} data-card-gallery>
+      <div ref={gallery} className={cn("relative aspect-[4/3] shrink-0 overflow-hidden overflow-clip bg-[#dfe6e3] dark:bg-[#121d21]", isList && "md:aspect-auto md:min-h-64 md:w-[38%]")} onScroll={pinScroll} data-card-gallery>
         {count ? (
           <div
             className={cn("absolute inset-0 flex", !drag && "transition-transform duration-300 ease-out")}
             style={{ transform: `translateX(calc(${-index * 100}% + ${drag}px))` }}
           >
             {photos.map((p, i) => (
-              <div key={p.id} className="relative h-full w-full shrink-0">
+              <div key={p.id} className="relative h-full w-full shrink-0 overflow-hidden" data-card-slide>
                 {mounted(i) && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -183,7 +186,7 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
             >
               <ChevronRight size={20} />
             </button>
-            <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-center gap-1.5" aria-hidden="true">
+            <div className={cn("pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-center gap-1.5", S && "max-sm:bottom-2 max-sm:gap-1")} aria-hidden="true">
               {Array.from({ length: shownDots }, (_, k) => dotStart + k).map((i) => (
                 <span key={i} className={cn("size-1.5 rounded-full bg-white/60 shadow transition-all", i === index && "w-4 bg-white")} />
               ))}
@@ -204,7 +207,7 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
               onFocus={() => void loadLightbox()}
               aria-label={t("expand")}
               title={t("expand")}
-              className="absolute top-3 right-3 z-20 grid size-9 place-items-center rounded-full bg-black/45 text-white transition-colors hover:bg-[#11693d]"
+              className={cn("absolute top-3 right-3 z-20 grid size-9 place-items-center rounded-full bg-black/45 text-white transition-colors hover:bg-[#11693d]", S && "max-sm:top-2 max-sm:right-2 max-sm:size-7 max-sm:[&_svg]:size-3.5")}
               data-card-expand
             >
               <Expand size={17} />
@@ -215,35 +218,35 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
           </>
         )}
         {card.typeLabel && (
-          <span className="pointer-events-none absolute top-3 left-3 z-20 rounded-full bg-[#11693d] px-2.5 py-1 text-xs font-semibold text-white">
+          <span className={cn("pointer-events-none absolute top-3 left-3 z-20 rounded-full bg-[#11693d] px-2.5 py-1 text-xs font-semibold text-white", S && "max-sm:top-2 max-sm:left-2 max-sm:max-w-[calc(100%-3rem)] max-sm:truncate max-sm:px-2 max-sm:py-0.5 max-sm:text-[11px]")}>
             {card.typeLabel}
           </span>
         )}
       </div>
 
       {/* Text */}
-      <div className={cn("flex flex-1 flex-col p-4 sm:p-5", isList && "md:p-6")}>
+      <div className={cn("flex flex-1 flex-col p-4 sm:p-5", isList && "md:p-6", S && "max-sm:p-2.5")}>
         {/* Domlivo order: price first, then what it is, then one muted line of where and how big. */}
         <div className="flex items-baseline justify-between gap-3">
-          <p className="text-xl font-bold whitespace-nowrap tabular-nums" data-card-price>
+          <p className={cn("text-xl font-bold whitespace-nowrap tabular-nums", S && "max-sm:text-base")} data-card-price>
             {card.price}
-            {card.isRent && <span className="ml-1 text-sm font-medium text-[#5b6b68] dark:text-[#93a3a0]">{t("perMonth")}</span>}
+            {card.isRent && <span className="ml-1 text-sm font-medium max-sm:text-xs text-[#5b6b68] dark:text-[#93a3a0]">{t("perMonth")}</span>}
           </p>
           {card.condition && (
-            <p className="min-w-0 truncate text-xs text-[#5b6b68] first-letter:uppercase dark:text-[#93a3a0]" title={`${t("condition")} ${card.condition}`}>
+            <p className={cn("min-w-0 truncate text-xs text-[#5b6b68] first-letter:uppercase dark:text-[#93a3a0]", S && "max-sm:hidden")} title={`${t("condition")} ${card.condition}`}>
               {card.condition}
             </p>
           )}
         </div>
-        <h3 className="mt-1.5 line-clamp-2 min-h-[2.6em] text-[15px] leading-snug font-medium transition-colors group-hover/card:text-[#16a34a]">
+        <h3 className={cn("mt-1.5 line-clamp-2 min-h-[2.6em] text-[15px] leading-snug font-medium transition-colors group-hover/card:text-[#16a34a]", S && "max-sm:mt-1 max-sm:text-[13px]")}>
           <Link href={href} onClick={() => rememberCatalogOrigin(card.id)} className="after:absolute after:inset-0 after:z-10 after:content-['']" data-card-link>
             {card.title}
           </Link>
         </h3>
 
-        <ul className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-black/5 pt-3 text-sm text-[#33413e] dark:border-white/10 dark:text-[#b8c4c1]">
+        <ul className={cn("mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-black/5 pt-3 text-sm text-[#33413e] dark:border-white/10 dark:text-[#b8c4c1]", S && "max-sm:mt-2 max-sm:gap-x-2.5 max-sm:gap-y-1 max-sm:pt-2 max-sm:text-xs max-sm:[&_svg]:size-3.5")}>
           {card.cityLabel && (
-            <li className="flex min-w-0 items-center gap-1 text-[#5b6b68] dark:text-[#93a3a0]">
+            <li className={cn("flex min-w-0 items-center gap-1 text-[#5b6b68] dark:text-[#93a3a0]", S && "max-sm:w-full")}>
               <MapPin size={14} className="shrink-0" /> <span className="truncate">{card.cityLabel}</span>
             </li>
           )}
@@ -258,7 +261,7 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
             </li>
           )}
           {card.bathrooms && (
-            <li className="flex items-center gap-1.5 whitespace-nowrap" title={t("bathrooms")}>
+            <li className={cn("flex items-center gap-1.5 whitespace-nowrap", S && "max-sm:hidden")} title={t("bathrooms")}>
               <BathIcon size={17} className="text-[#16a34a]" /> {card.bathrooms}
             </li>
           )}
@@ -270,6 +273,18 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
       {viewer !== null && <Lightbox photos={photos} start={viewer} title={card.title} onClose={() => setViewer(null)} />}
     </article>
   );
+}
+
+/**
+ * The scaled hover photo must stay inside its own slide: without the per-slide
+ * clip the next photo, scaled too, pokes into the right edge. Focus,
+ * scrollIntoView and find-in-page can also scroll the clipped frame and leave
+ * the strip between two photos; overflow-clip forbids it, this snaps it back.
+ */
+function pinScroll(e: React.UIEvent<HTMLElement>) {
+  const el = e.currentTarget;
+  if (el.scrollLeft !== 0) el.scrollLeft = 0;
+  if (el.scrollTop !== 0) el.scrollTop = 0;
 }
 
 export const PropertyCard = memo(PropertyCardImpl);

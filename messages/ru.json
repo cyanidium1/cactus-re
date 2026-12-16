@@ -50,13 +50,17 @@
     "sortPriceAsc": "Сначала дешевле",
     "sortPriceDesc": "Сначала дороже",
     "sortArea": "Сначала просторные",
-    "perPage": "Объектов на странице:",
     "grid": "Плиткой",
     "list": "Списком",
     "found": "Найдено {count, plural, one {# объект} few {# объекта} many {# объектов} other {# объекта}}",
     "empty": "По этим фильтрам ничего нет. Попробуйте изменить или сбросить фильтры.",
     "m2": "м²",
-    "eur": "€"
+    "eur": "€",
+    "loading": "Загрузка объектов",
+    "large": "Крупные карточки",
+    "small": "Мелкие карточки",
+    "view": "Вид",
+    "count": "{count, plural, one {# объект} few {# объекта} many {# объектов} other {# объекта}}"
   },
   "types": {
     "Apartment": "Апартаменты",
@@ -97,7 +101,11 @@
   "pagination": {
     "prev": "Предыдущая страница",
     "next": "Следующая страница",
-    "page": "Страница {page}"
+    "page": "Страница {page}",
+    "nav": "Страницы каталога",
+    "more": "Показать ещё",
+    "retry": "Не загрузилось, ещё раз",
+    "shown": "Показано {from}–{to} из {total}"
   },
   "property": {
     "propertyInfo": "Короткая информация",
@@ -158,7 +166,7 @@
     "contactDetails": "Контактная информация",
     "address": "Bulevardi Dyrrah, Durrës, Албания",
     "viewOnMap": "Просмотреть на Google картах",
-    "rights": "Cactus. Made with love",
+    "rights": "Cactus Real Estate",
     "createdBy": "Created by"
   },
   "lightbox": {

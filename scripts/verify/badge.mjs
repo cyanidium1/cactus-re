@@ -11,6 +11,9 @@ await withServer(async (base) => {
     if (!/CODE-SITE\.ART/.test(credit)) fail(`${p}: no CODE-SITE.ART text`);
     if (!/viewBox="0 0 18 17"/.test(credit) || !/M12\.5389 4\.6733/.test(credit)) fail(`${p}: no code-site tag icon`);
     if (!/whitespace-nowrap/.test(credit)) fail(`${p}: credit may wrap`);
+    const yr = new Date().getFullYear();
+    if (!footer.includes(`2023–${yr} Cactus Real Estate`)) fail(`${p}: footer line is not "2023–${yr} Cactus Real Estate"`);
+    if (/Made with love|©/.test(footer)) fail(`${p}: old "© … Made with love" line still in the footer`);
     if (/cenedium|cyanidium|cenidium/i.test(html.replace(/<script[\s\S]*?<\/script>/g, ""))) fail(`${p}: old developer mark still on the page`);
     console.log(`ok ${p}`);
   }

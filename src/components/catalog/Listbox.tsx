@@ -15,11 +15,13 @@ type Props = {
   buttonClassName?: string;
   /** Show the label inside the button ("Сортировка: …") instead of above it */
   inlineLabel?: boolean;
+  /** With inlineLabel: the label is only spoken (aria-label), the button shows the value alone */
+  bare?: boolean;
   align?: "left" | "right";
 };
 
 /** The site's own dropdown (no native <select>): button + popover listbox, keyboard friendly. */
-export function Listbox({ label, value, options, onChange, className, buttonClassName, inlineLabel, align = "left" }: Props) {
+export function Listbox({ label, value, options, onChange, className, buttonClassName, inlineLabel, bare, align = "left" }: Props) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [up, setUp] = useState(false);
@@ -95,7 +97,7 @@ export function Listbox({ label, value, options, onChange, className, buttonClas
         onKeyDown={onKeyDown}
       >
         <span className="min-w-0 truncate">
-          {inlineLabel && <span className="text-[#5b6b68] dark:text-[#93a3a0]">{label}: </span>}
+          {inlineLabel && !bare && <span className="text-[#5b6b68] dark:text-[#93a3a0]">{label}: </span>}
           <span className="font-medium">{current?.label}</span>
         </span>
         <ChevronDown size={18} className={cn("shrink-0 opacity-60 transition-transform", open && "rotate-180")} />

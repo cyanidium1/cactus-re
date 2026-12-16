@@ -10,7 +10,6 @@ import { CatalogProvider } from "@/components/catalog/CatalogProvider";
 import { CatalogFilters } from "@/components/catalog/CatalogFilters";
 import { Toolbar } from "@/components/catalog/Toolbar";
 import { Results } from "@/components/catalog/Results";
-import { Pagination } from "@/components/catalog/Pagination";
 import { resolveLocale } from "@/i18n/locale";
 
 type Props = {
@@ -56,7 +55,7 @@ export default async function HomePage({ params, searchParams }: Props) {
   return (
     <CatalogProvider filters={{ ...filters, page }}>
       <Hero />
-      <div className="container-x relative z-10 -mt-12 lg:-mt-16">
+      <div className="container-x relative z-30 -mt-12 lg:-mt-16">
         <CatalogFilters index={toCompact(index)} cities={cities} types={types} />
       </div>
       <section id="results" className="container-x mt-7 scroll-mt-24 lg:mt-8" aria-labelledby="results-title">
@@ -64,8 +63,7 @@ export default async function HomePage({ params, searchParams }: Props) {
           {(await getTranslations({ locale, namespace: "nav" }))("catalogue")}
         </h2>
         <Toolbar total={total} />
-        <Results cards={cards} />
-        <Pagination page={page} totalPages={totalPages} />
+        <Results cards={cards} page={page} totalPages={totalPages} total={total} />
       </section>
     </CatalogProvider>
   );

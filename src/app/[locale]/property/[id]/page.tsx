@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { getCardsByIds, getCatalogIndex, getProperty } from "@/lib/sanity/queries";
-import { pick, propertyPhotos, toCard, type Locale } from "@/lib/catalog/view";
+import { pick, propertyPhotos, roomsLabel, toCard, type Locale } from "@/lib/catalog/view";
 import { getLabels } from "@/lib/catalog/labels";
 import { clean, excerpt, formatArea, formatPrice } from "@/lib/format";
 import { ogPhotoUrl, photoUrl } from "@/lib/images";
@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     p.price != null ? formatPrice(p.price) + (p.deal === "Rent" ? ` ${tc("perMonth")}` : "") : null,
     p.city ? labels.city(p.city) : null,
     formatArea(p.areaActual) ? `${formatArea(p.areaActual)} ${tf("m2")}` : null,
-    clean(pick(locale as Locale, p.roomsRussian, p.roomsEnglish)) || null,
+    roomsLabel(locale as Locale, clean(pick(locale as Locale, p.roomsRussian, p.roomsEnglish))),
   ].filter(Boolean).join(" · ");
   const text = excerpt(pick(locale as Locale, p.descriptionRussian, p.descriptionEnglish), 150);
   const description = [facts, text].filter(Boolean).join(". ");
@@ -72,7 +72,7 @@ export default async function PropertyPage({ params }: Props) {
   const photos = propertyPhotos(p);
   const isRent = p.deal === "Rent";
   const price = formatPrice(p.price);
-  const rooms = pick(loc, p.roomsRussian, p.roomsEnglish);
+  const rooms = roomsLabel(loc, pick(loc, p.roomsRussian, p.roomsEnglish)) ?? "";
   const condition = pick(loc, p.stateRussian, p.stateEnglish);
   const area = formatArea(p.areaActual);
   const areaCert = formatArea(p.areaCertificate);

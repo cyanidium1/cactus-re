@@ -126,26 +126,26 @@ await withServer(async (base) => {
     ok("expand opens a fullscreen viewer on the catalog (opaque, above header), arrows + Esc work");
 
     // Filters update URL and results
-    await page.evaluate(() => [...document.querySelectorAll('.lg\\:block [role="radio"]')].find((b) => /Аренда/.test(b.textContent)).click());
+    await page.evaluate(() => [...document.querySelectorAll('.md\\:block [role="radio"]')].find((b) => /Аренда/.test(b.textContent)).click());
     await waitUrl(page, (u) => u.searchParams.get("sellOrRent") === "Rent", "deal filter");
     await settled(page);
     if ((await count(page)) !== rentCount) fail(`rent count ${await count(page)} != ${rentCount}`);
     // price preset
-    await page.evaluate(() => [...document.querySelectorAll(".lg\\:block button")].find((b) => b.previousElementSibling?.textContent === "Цена").click());
+    await page.evaluate(() => [...document.querySelectorAll(".md\\:block button")].find((b) => b.previousElementSibling?.textContent === "Цена").click());
     await page.waitForSelector('[role="dialog"][aria-label="Цена"]');
     await page.evaluate(() => [...document.querySelectorAll('[role="dialog"][aria-label="Цена"] .chip')].find((b) => /^до 500/.test(b.textContent.trim())).click());
     await waitUrl(page, (u) => u.searchParams.get("maxPrice") === "500", "price preset");
     await settled(page);
     const nPrice = await count(page);
     // area typed + Enter
-    await page.evaluate(() => [...document.querySelectorAll(".lg\\:block button")].find((b) => b.previousElementSibling?.textContent === "Площадь").click());
+    await page.evaluate(() => [...document.querySelectorAll(".md\\:block button")].find((b) => b.previousElementSibling?.textContent === "Площадь").click());
     await page.waitForSelector("#pop-area-min");
     await page.type("#pop-area-min", "40");
     await page.keyboard.press("Enter");
     await waitUrl(page, (u) => u.searchParams.get("minArea") === "40", "area input");
     await settled(page);
     // rooms chip
-    await page.evaluate(() => [...document.querySelectorAll('.lg\\:block [role="group"] .chip')].find((b) => /^1\+1/.test(b.textContent.trim())).click());
+    await page.evaluate(() => [...document.querySelectorAll('.md\\:block [role="group"] .chip')].find((b) => /^1\+1/.test(b.textContent.trim())).click());
     await waitUrl(page, (u) => u.searchParams.get("rooms") === "1", "rooms chip");
     await settled(page);
     const nAll = await count(page);
@@ -163,9 +163,8 @@ await withServer(async (base) => {
     ok("sort uses the site's own listbox and updates the URL");
 
     // Pagination -> page 2, then Back from a property returns to the same URL and scroll
-    await page.goto(base + "/?sellOrRent=Sell&itemsPerPage=12", { waitUntil: "networkidle2" });
-    await page.click('nav a[aria-label="Страница 2"]');
-    await waitUrl(page, (u) => u.searchParams.get("page") === "2", "pagination");
+    await page.goto(base + "/?sellOrRent=Sell&page=2", { waitUntil: "networkidle2" });
+    await waitUrl(page, (u) => u.searchParams.get("page") === "2", "page 2");
     await settled(page);
     const listUrl = page.url();
     const links = await page.$$("[data-card-link]");

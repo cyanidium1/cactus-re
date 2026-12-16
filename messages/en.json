@@ -50,13 +50,17 @@
     "sortPriceAsc": "Price: low to high",
     "sortPriceDesc": "Price: high to low",
     "sortArea": "Largest first",
-    "perPage": "Items per page:",
     "grid": "Grid",
     "list": "List",
     "found": "{count, plural, one {# property} other {# properties}} found",
     "empty": "Nothing matches these filters. Try changing or resetting them.",
     "m2": "m²",
-    "eur": "€"
+    "eur": "€",
+    "loading": "Loading listings",
+    "large": "Large cards",
+    "small": "Small cards",
+    "view": "View",
+    "count": "{count, plural, one {# property} other {# properties}}"
   },
   "types": {
     "Apartment": "Apartment",
@@ -97,7 +101,11 @@
   "pagination": {
     "prev": "Previous page",
     "next": "Next page",
-    "page": "Page {page}"
+    "page": "Page {page}",
+    "nav": "Catalog pages",
+    "more": "Show more",
+    "retry": "Failed to load, try again",
+    "shown": "Showing {from}–{to} of {total}"
   },
   "property": {
     "propertyInfo": "Short info",
@@ -158,7 +166,7 @@
     "contactDetails": "Contact details",
     "address": "Bulevardi Dyrrah, Durrës, Albania",
     "viewOnMap": "View on Google map",
-    "rights": "Cactus. Made with love",
+    "rights": "Cactus Real Estate",
     "createdBy": "Created by"
   },
   "lightbox": {

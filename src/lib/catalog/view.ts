@@ -41,6 +41,17 @@ export function propertyPhotos(p: Pick<RawProperty, "mainPhoto" | "allPhotos">):
 
 type Labels = { city: (c: string) => string; type: (t: string) => string };
 
+/** Some English room fields were typed in Russian in the admin ("Студия"): show them in English. */
+export function roomsLabel(locale: Locale, v: string): string | null {
+  if (!v) return null;
+  if (locale !== "en" || !/[а-яё]/i.test(v)) return v;
+  return v
+    .replace(/студи[яию]/gi, "Studio")
+    .replace(/свободн\S* планировк\S*/gi, "Open plan")
+    .replace(/спальн\S*/gi, "bedrooms")
+    .replace(/комнат\S*/gi, "rooms");
+}
+
 export function toCard(p: RawProperty, locale: Locale, labels: Labels): CardData {
   const deal = p.deal === "Sell" || p.deal === "Rent" ? p.deal : null;
   return {
@@ -53,7 +64,7 @@ export function toCard(p: RawProperty, locale: Locale, labels: Labels): CardData
     price: formatPrice(p.price),
     isRent: deal === "Rent",
     area: formatArea(p.areaActual),
-    rooms: pick(locale, p.roomsRussian, p.roomsEnglish) || null,
+    rooms: roomsLabel(locale, pick(locale, p.roomsRussian, p.roomsEnglish)),
     bathrooms: clean(p.bathroomNumber) || null,
     condition: pick(locale, p.stateRussian, p.stateEnglish) || null,
     excerpt: excerpt(pick(locale, p.descriptionRussian, p.descriptionEnglish), 260),

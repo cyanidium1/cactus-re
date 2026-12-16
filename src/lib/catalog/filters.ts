@@ -9,11 +9,13 @@
 export type Deal = "Sell" | "Rent";
 export type RoomKey = "studio" | "1" | "2" | "3" | "4";
 export type SortKey = "new" | "price-asc" | "price-desc" | "area-desc";
-export type ViewMode = "grid" | "list";
+/** grid: cards; list: wide rows (desktop); small: two compact columns (phones) */
+export type ViewMode = "grid" | "list" | "small";
 
 export const ROOM_KEYS: RoomKey[] = ["studio", "1", "2", "3", "4"];
 export const SORT_KEYS: SortKey[] = ["new", "price-asc", "price-desc", "area-desc"];
-export const PER_PAGE_OPTIONS = [12, 24] as const;
+/** One feed batch. The old "items per page" choice is gone; old ?itemsPerPage= links still open. */
+export const PER_PAGE_OPTIONS = [24] as const;
 export type PerPage = (typeof PER_PAGE_OPTIONS)[number];
 
 export type Filters = {
@@ -46,7 +48,7 @@ export const EMPTY_FILTERS: Filters = {
   rooms: [],
   sort: "new",
   page: 1,
-  perPage: 12,
+  perPage: 24,
   view: "grid",
 };
 
@@ -100,7 +102,6 @@ export function parseFilters(params: Params): Filters {
     : [];
 
   const sortRaw = read(params, "sort") as SortKey | undefined;
-  const perPageRaw = Number(read(params, "itemsPerPage"));
   const pageRaw = Number(read(params, "page"));
 
   return {
@@ -114,8 +115,8 @@ export function parseFilters(params: Params): Filters {
     rooms: ROOM_KEYS.filter((r) => rooms.includes(r)),
     sort: sortRaw && SORT_KEYS.includes(sortRaw) ? sortRaw : "new",
     page: Number.isInteger(pageRaw) && pageRaw > 1 ? pageRaw : 1,
-    perPage: perPageRaw === 24 ? 24 : 12,
-    view: read(params, "isGrid") === "false" ? "list" : "grid",
+    perPage: 24,
+    view: read(params, "isGrid") === "false" ? "list" : read(params, "view") === "small" ? "small" : "grid",
   };
 }
 
@@ -131,8 +132,8 @@ export function filtersToQuery(f: Filters, opts: { page?: boolean } = { page: tr
   if (f.maxArea) q.set("maxArea", String(f.maxArea));
   if (f.rooms.length) q.set("rooms", f.rooms.join(","));
   if (f.sort !== "new") q.set("sort", f.sort);
-  if (f.perPage !== 12) q.set("itemsPerPage", String(f.perPage));
   if (f.view === "list") q.set("isGrid", "false");
+  if (f.view === "small") q.set("view", "small");
   if (opts.page !== false && f.page > 1) q.set("page", String(f.page));
   const s = q.toString();
   return s ? `?${s}` : "";

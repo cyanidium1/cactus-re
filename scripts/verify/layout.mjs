@@ -121,19 +121,103 @@ await withServer(async (base) => {
     }
     ok(`all ${cards.length} cards on page 1 link to their own listing; clicking cards 1, 6 and ${cards.length} opens them`);
 
-    // Pagination goes to page 2 with other cards; similar listings on a property page open too
+    // Filter popovers (price, area, city, type, sort) open on top of the cards: nothing from a card shows through
+    for (const w of [1440, 1024]) {
+      await page.emulate({ viewport: { width: w, height: 900, deviceScaleFactor: 1 }, userAgent: "Mozilla/5.0 (Windows NT 10.0) Chrome/140" });
+      await page.goto(base + "/", { waitUntil: "networkidle0" });
+      const n = await page.$$eval("main [aria-haspopup]", (els) => els.length);
+      if (n < 4) fail(`@${w} expected the filter and sort dropdowns, found ${n}`);
+      for (let i = 0; i < n; i++) {
+        const btn = (await page.$$("main [aria-haspopup]"))[i];
+        await btn.evaluate((el) => { el.scrollIntoView({ block: "start" }); window.scrollBy(0, -90); });
+        await btn.click();
+        await until(page, async () => btn.evaluate((el) => el.getAttribute("aria-expanded") === "true"), `@${w} dropdown ${i} did not open`);
+        const bad = await btn.evaluate((el) => {
+          const pop = el.parentElement.querySelector('[role="dialog"], [role="listbox"]');
+          if (!pop) return ["no popup element"];
+          const r = pop.getBoundingClientRect();
+          const out = [];
+          for (let kx = 0; kx < 12; kx++) for (let ky = 0; ky < 12; ky++) {
+            const x = r.left + 2 + (r.width - 4) * (kx + 0.5) / 12, y = r.top + 2 + (r.height - 4) * (ky + 0.5) / 12;
+            if (y < 80 || y > innerHeight - 2) continue;
+            const hit = document.elementFromPoint(x, y);
+            if (hit && !pop.contains(hit)) out.push(`${Math.round(x)},${Math.round(y)} -> ${hit.tagName.toLowerCase()}.${String(hit.className).slice(0, 40)}`);
+          }
+          return out;
+        });
+        if (bad.length) fail(`@${w} dropdown ${i} is covered by page elements: ${bad.slice(0, 4).join(" | ")}`);
+        await page.keyboard.press("Escape");
+        await btn.evaluate((el) => el.getAttribute("aria-expanded") === "true" && el.click());
+      }
+    }
+    ok("every filter and sort dropdown at 1440 and 1024 opens above the cards: no card badge or button shows through it");
+
+    // Hovering a card zooms its photo slightly; the next photo of the strip must not show at the right edge
+    await page.emulate({ viewport: { width: 1440, height: 900, deviceScaleFactor: 1 }, userAgent: "Mozilla/5.0 (Windows NT 10.0) Chrome/140" });
     await page.goto(base + "/", { waitUntil: "networkidle0" });
-    await page.$eval('a[href*="page=2"]', (a) => a.scrollIntoView({ block: "center" }));
-    await page.click('a[href*="page=2"]');
-    await until(page, async () => new URL(page.url()).searchParams.get("page") === "2", "pagination link did not open page 2");
-    await until(page, async () => (await page.$eval("[data-card] [data-card-link]", (a) => a.getAttribute("href"))) !== cards[0], "page 2 shows the same cards");
+    for (const i of [0, 1, 2]) {
+      const gal = (await page.$$("[data-card-gallery]"))[i];
+      await gal.evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await until(page, async () => gal.evaluate((el) => !!el.querySelector('[data-card-photo="1"]')), `card ${i}: the next photo is not mounted, cannot test the hover edge`);
+      const box = await gal.boundingBox();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await wait(800);
+      const peek = await gal.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const out = [];
+        for (const fy of [0.1, 0.3, 0.5, 0.7, 0.9]) for (const dx of [1.5, 3, 5]) {
+          const x = r.right - dx, y = r.top + r.height * fy;
+          const photo = document.elementsFromPoint(x, y).find((e) => e.hasAttribute("data-card-photo"));
+          if (photo && photo.getAttribute("data-card-photo") !== "0") out.push(`${dx}px from the right edge shows photo ${photo.getAttribute("data-card-photo")}`);
+        }
+        return out;
+      });
+      if (peek.length) fail(`card ${i} on hover: the next photo peeks in: ${peek.slice(0, 3).join(" | ")}`);
+    }
+    ok("hovering a card zooms its photo inside its own frame: the next photo never peeks in at the right edge (cards 1-3 at 1440)");
+
+    // Endless feed: "Show more" appends the next 24 in place (fetched ahead), the URL stays;
+    // crawlers still get ?page=N links; Back from a listing deep in the feed restores every card and the spot
+    await page.goto(base + "/", { waitUntil: "networkidle0" });
+    if ((await page.$$("[data-card]")).length !== 24) fail("the first batch is not 24 cards");
+    const crawl = await page.$$eval("[data-feed-more] a[href]", (as) => as.map((a) => a.getAttribute("href")));
+    if (!crawl.includes("/?page=2") || !crawl.some((h) => /page=\d{2}/.test(h))) fail(`crawlable page links missing: ${crawl.slice(0, 5)}`);
+    for (const want of [48, 72]) {
+      await page.$eval("[data-show-more]", (a) => a.scrollIntoView({ block: "center" }));
+      await wait(1200);
+      const t0 = Date.now();
+      await page.click("[data-show-more]");
+      await until(page, async () => (await page.$$("[data-card]")).length === want, `Show more did not reach ${want} cards`);
+      if (want === 72 && Date.now() - t0 > 1500) fail(`the prefetched batch took ${Date.now() - t0} ms to appear`);
+    }
+    if (new URL(page.url()).search) fail(`Show more changed the URL to ${page.url()}`);
+    const ids72 = await page.$$eval("[data-card]", (cs) => cs.map((c) => c.getAttribute("data-card-id")));
+    if (new Set(ids72).size !== 72) fail("Show more appended duplicate cards");
+    const deep = (await page.$$("[data-card]"))[59];
+    await deep.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await wait(400);
+    const before = await deep.evaluate((el) => ({ id: el.getAttribute("data-card-id"), top: el.getBoundingClientRect().top }));
+    await Promise.all([page.waitForNavigation({ waitUntil: "networkidle0" }).catch(() => {}), (await deep.$("[data-card-link]")).click()]);
+    await until(page, async () => new URL(page.url()).pathname === `/property/${before.id}`, "card 60 did not open");
+    await page.goBack({ waitUntil: "networkidle0" });
+    await wait(900);
+    const after = await page.evaluate((id) => ({ n: document.querySelectorAll("[data-card]").length, top: document.querySelector(`[data-card-id="${id}"]`)?.getBoundingClientRect().top }), before.id);
+    if (after.n !== 72 || after.top == null || Math.abs(after.top - before.top) > 6) fail(`Back did not restore the feed: ${JSON.stringify({ before, after })}`);
+    ok(`feed: 24 cards, Show more appends 48 and 72 (prefetched batch on screen at once), URL unchanged, ?page=N links for crawlers; Back from card 60 restores 72 cards with it at ${Math.round(after.top)} px (was ${Math.round(before.top)})`);
+    // a fresh visit starts a fresh feed; the server still renders ?page=2 for shared links
+    page = await fresh(browser);
+    await page.emulate({ viewport: { width: 1440, height: 900, deviceScaleFactor: 1 }, userAgent: "Mozilla/5.0 (Windows NT 10.0) Chrome/140" });
+    await page.goto(base + "/", { waitUntil: "networkidle0" });
+    if ((await page.$$("[data-card]")).length !== 24) fail("a fresh visit kept the old feed");
+    await page.goto(base + "/?page=2", { waitUntil: "networkidle0" });
+    if ((await page.$eval("[data-card] [data-card-link]", (a) => a.getAttribute("href"))) === cards[0]) fail("?page=2 shows page 1");
     await page.goto(base + `/property/${propId}`, { waitUntil: "networkidle0" });
     const similar = await page.$$eval("#similar-title ~ * [data-card-link], [aria-labelledby=similar-title] [data-card-link]", (as) => as.map((a) => a.getAttribute("href")));
     if (!similar.length) fail("no similar listings links on a property page");
     await page.$eval(`[aria-labelledby=similar-title] [data-card-link]`, (a) => a.scrollIntoView({ block: "center" }));
     await page.click(`[aria-labelledby=similar-title] [data-card-link]`);
     await until(page, async () => new URL(page.url()).pathname === similar[0], "similar listing did not open");
-    ok(`pagination opens page 2 with other cards; ${similar.length} similar listings open from a listing`);
+    ok(`?page=2 renders the second batch; ${similar.length} similar listings open from a listing`);
 
     // Phone: tap a card -> listing; contact bar fits at 360 with the priciest listing, buttons >= 44px, both open their windows
     const m = await fresh(browser);
@@ -188,6 +272,34 @@ await withServer(async (base) => {
       await until(m, async () => m.evaluate(() => !document.querySelector('[role=dialog][aria-label="Меню"]')), "menu did not close");
     }
     ok("menu: the X opens exactly on the burger spot at 375 and 1440 and closes the drawer");
+
+    // Phone toolbar: count, sort and the large/small switch on one row, nothing cut; no items-per-page control;
+    // the small view puts two cards side by side; tablets (768 px up) get the full filter panel, not the sheet
+    for (const w of [360, 375, 412]) {
+      const m = await fresh(browser);
+      await m.emulate({ viewport: { width: w, height: 800, isMobile: true, hasTouch: true, deviceScaleFactor: 1 }, userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140 Mobile Safari/537.36" });
+      await m.goto(base + "/", { waitUntil: "networkidle0" });
+      const bar = await m.$eval("[data-toolbar]", (el) => {
+        const sort = el.querySelector('[aria-haspopup="listbox"] span');
+        return { h: el.getBoundingClientRect().height, sortCut: sort.scrollWidth > sort.clientWidth + 1, right: el.getBoundingClientRect().right, perPage: /на странице|per page/i.test(el.textContent), toggle: el.querySelectorAll('[data-view]:not([class*="hidden"])').length };
+      });
+      if (bar.h > 46 || bar.sortCut || bar.perPage || bar.right > w) fail(`@${w} toolbar is not one clean row: ${JSON.stringify(bar)}`);
+      await m.click('[data-view="small"]');
+      await until(m, async () => new URL(m.url()).searchParams.get("view") === "small", `@${w} small view did not apply`);
+      await until(m, async () => m.evaluate(() => { const [a, b] = document.querySelectorAll("[data-card]"); return a && b && Math.abs(a.getBoundingClientRect().top - b.getBoundingClientRect().top) < 2; }), `@${w} small view does not put two cards in a row`);
+      const sw = await m.evaluate(() => document.documentElement.scrollWidth);
+      if (sw > w) fail(`@${w} small view scrolls sideways (${sw})`);
+      await m.close();
+    }
+    for (const w of [768, 944]) {
+      const tb = await fresh(browser);
+      await tb.emulate({ viewport: { width: w, height: 900, deviceScaleFactor: 1 }, userAgent: "Mozilla/5.0 (Windows NT 10.0) Chrome/140" });
+      await tb.goto(base + "/", { waitUntil: "networkidle0" });
+      const vis = await tb.evaluate(() => ({ sheetBtn: !!document.querySelector("[data-open-filters]")?.offsetParent, panel: [...document.querySelectorAll("[data-catalog-filters]")].filter((e) => e.offsetParent).length, selects: [...document.querySelectorAll('main [aria-haspopup]')].filter((e) => e.offsetParent).length }));
+      if (vis.sheetBtn || vis.selects < 4) fail(`@${w} tablet shows the phone filter sheet instead of the full panel: ${JSON.stringify(vis)}`);
+      await tb.close();
+    }
+    ok("phone toolbar is one row at 360/375/412 (count, full sort label, large/small switch, no items-per-page); small view = two cards per row; tablets 768/944 get the full filter panel");
   } finally {
     await browser.close();
   }

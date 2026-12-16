@@ -42,7 +42,7 @@ await withServer(async (base) => {
     for (let page = 1; page < 100; page++) {
       const qs = new URLSearchParams({ ...c.q, itemsPerPage: "24", ...(page > 1 ? { page: String(page) } : {}) });
       const html = await (await get(`${base}/?${qs}`)).text();
-      if (page === 1) shown = Number((/data-results-count[^>]*>Найдено (\d+)/.exec(html) || [])[1]);
+      if (page === 1) shown = Number((/data-results-count[\s\S]*?Найдено (\d+)/.exec(html) || [])[1]);
       const ids = idsIn(html);
       got.push(...ids);
       if (ids.length < 24) break;
@@ -56,6 +56,21 @@ await withServer(async (base) => {
       fail(`${label}: listing mismatch (got ${got.length}, want ${want.length}; missing ${missing}; extra ${extra}; first order diff at ${got.findIndex((x, i) => x !== want[i])})`);
     }
     out.push(`ok ${String(want.length).padStart(3)}  ${label}`);
+  }
+  // The feed's "Show more" batches (/api/catalog) walk the same listings in the same order as the GROQ model
+  for (const c of [cases[0], cases[2], cases[9], cases[11]]) {
+    let want = rows.filter(c.f || (() => true));
+    if (c.sort) want = [...want].sort(c.sort);
+    const got = [];
+    for (let page = 1; page < 100; page++) {
+      const r = await get(`${base}/api/catalog?${new URLSearchParams({ ...c.q, page: String(page), locale: "ru" })}`);
+      const b = await r.json();
+      got.push(...b.cards.map((x) => x.id));
+      if (b.total !== want.length) fail(`feed ${JSON.stringify(c.q)}: total ${b.total}, GROQ says ${want.length}`);
+      if (b.cards.length < 24) break;
+    }
+    if (got.join() !== want.map((r) => r._id).join()) fail(`feed ${JSON.stringify(c.q)}: batches give ${got.length} listings, GROQ ${want.length}, or the order differs`);
+    out.push(`ok feed ${String(want.length).padStart(3)}  ${JSON.stringify(c.q)} via /api/catalog batches of 24`);
   }
   // Out-of-range page clamps to the last page instead of an empty list
   const html = await (await get(`${base}/?sellOrRent=Rent&page=999`)).text();

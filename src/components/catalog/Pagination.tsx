@@ -1,72 +1,111 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { filtersToQuery } from "@/lib/catalog/filters";
-import { ChevronLeft, ChevronRight } from "@/components/ui/icons";
-import { cn } from "@/lib/cn";
+import { ChevronLeft } from "@/components/ui/icons";
 import { scrollToResults, useCatalog } from "./CatalogProvider";
 
-function pages(current: number, total: number): (number | "…")[] {
-  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
-  const out: (number | "…")[] = [1];
-  const from = Math.max(2, current - 1);
-  const to = Math.min(total - 1, current + 1);
-  if (from > 2) out.push("…");
-  for (let i = from; i <= to; i++) out.push(i);
-  if (to < total - 1) out.push("…");
-  out.push(total);
-  return out;
-}
+type Props = {
+  /** The page the server rendered (`?page=`). */
+  page: number;
+  /** The last page on screen (the server page plus any appended). */
+  last: number;
+  totalPages: number;
+  total: number;
+  shown: number;
+  loading: boolean;
+  failed: boolean;
+  onMore: () => void;
+  /** Called when the control comes near the screen: fetch the next batch ahead. */
+  onNear: () => void;
+};
 
-/** Real links (?page=N): crawlable, open in a new tab, and Back returns to the same page. */
-export function Pagination({ page, totalPages }: { page: number; totalPages: number }) {
+/**
+ * "Show more", as on Domlivo: one control for people and for crawlers. The
+ * next page is a real `<a href="?page=N">` in the server HTML, so a crawler
+ * walks every page; a plain click is intercepted and appends the cards in
+ * place. Every page of the catalog is also listed for crawlers and screen
+ * readers (not drawn), so each listing is two clicks from the catalog.
+ */
+export function Pagination({ page, last, totalPages, total, shown, loading, failed, onMore, onNear }: Props) {
   const t = useTranslations("pagination");
   const { filters, pending } = useCatalog();
-  if (totalPages <= 1) return null;
+  const box = useRef<HTMLElement>(null);
   const href = (p: number) => `/${filtersToQuery({ ...filters, page: p })}`;
-  const onNav = () => scrollToResults("instant" as ScrollBehavior);
-  const cls = "grid h-11 min-w-11 place-items-center rounded-xl px-3 text-[15px] font-semibold tabular-nums transition-colors";
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el || last >= totalPages) return;
+    const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && onNear(), { rootMargin: "1400px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [last, totalPages, onNear]);
+
+  if (totalPages <= 1) return null;
+  const from = (page - 1) * filters.perPage + 1;
+  const to = Math.min(from + shown - 1, total);
 
   return (
-    <nav className={cn("mt-8 flex items-center justify-center gap-1.5", pending && "opacity-60")} aria-label={t("page", { page })}>
-      {page > 1 ? (
-        <Link href={href(page - 1)} scroll={false} onClick={onNav} className={cn(cls, "hover:bg-[#11693d]/10")} aria-label={t("prev")} rel="prev">
-          <ChevronLeft size={20} />
+    <nav ref={box} className="mt-8 flex flex-col items-center gap-3" aria-label={t("nav")} data-feed-more>
+      {last < totalPages && (
+        <Link
+          href={href(last + 1)}
+          rel="next"
+          scroll={false}
+          prefetch={false}
+          onClick={(e) => {
+            // crawlers follow the href; a modified click still opens the page in a new tab
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+            e.preventDefault();
+            onMore();
+          }}
+          onPointerEnter={onNear}
+          onFocus={onNear}
+          aria-busy={loading || undefined}
+          aria-disabled={pending || undefined}
+          className="btn btn-primary min-w-60 px-8"
+          data-show-more
+        >
+          {loading && (
+            <svg className="size-5 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+            </svg>
+          )}
+          <span>{failed ? t("retry") : t("more")}</span>
         </Link>
-      ) : (
-        <span className={cn(cls, "opacity-30")} aria-hidden="true">
-          <ChevronLeft size={20} />
-        </span>
       )}
-      {pages(page, totalPages).map((p, i) =>
-        p === "…" ? (
-          <span key={`gap${i}`} className="px-1 text-[#5b6b68]" aria-hidden="true">
-            …
-          </span>
-        ) : (
-          <Link
-            key={p}
-            href={href(p)}
-            scroll={false}
-            onClick={onNav}
-            aria-label={t("page", { page: p })}
-            aria-current={p === page ? "page" : undefined}
-            className={cn(cls, p === page ? "bg-[#11693d] text-white shadow-[var(--shadow-glow)]" : "hover:bg-[#11693d]/10", p !== page && Math.abs(p - page) > 1 && p !== 1 && p !== totalPages && "hidden sm:grid")}
-          >
-            {p}
-          </Link>
-        ),
-      )}
-      {page < totalPages ? (
-        <Link href={href(page + 1)} scroll={false} onClick={onNav} className={cn(cls, "hover:bg-[#11693d]/10")} aria-label={t("next")} rel="next">
-          <ChevronRight size={20} />
+      <p className="text-sm text-[#5b6b68] tabular-nums dark:text-[#93a3a0]" aria-live="polite" data-feed-shown>
+        {t("shown", { from, to, total })}
+      </p>
+      {page > 1 && (
+        <Link
+          href={href(page - 1)}
+          rel="prev"
+          scroll={false}
+          prefetch={false}
+          onClick={() => scrollToResults("instant" as ScrollBehavior)}
+          className="inline-flex items-center gap-1 text-sm text-[#5b6b68] underline-offset-4 hover:text-[#11693d] hover:underline dark:text-[#93a3a0]"
+        >
+          <ChevronLeft size={14} />
+          {t("prev")}
         </Link>
-      ) : (
-        <span className={cn(cls, "opacity-30")} aria-hidden="true">
-          <ChevronRight size={20} />
-        </span>
       )}
+      <ol className="sr-only">
+        {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+          <li key={p}>
+            {p >= page && p <= last ? (
+              <span aria-current={p === page ? "page" : undefined}>{t("page", { page: p })}</span>
+            ) : (
+              <Link href={href(p)} prefetch={false} scroll={false} onClick={() => scrollToResults("instant" as ScrollBehavior)}>
+                {t("page", { page: p })}
+              </Link>
+            )}
+          </li>
+        ))}
+      </ol>
     </nav>
   );
 }

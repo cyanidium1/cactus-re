@@ -77,7 +77,7 @@ export async function Footer() {
           style={{ paddingBottom: "max(1.75rem, env(safe-area-inset-bottom))" }}
         >
           <p className="text-sm text-[#5b6b68] dark:text-[#93a3a0]">
-            © {year} {t("rights")}
+            {`2023–${year} ${t("rights")}`}
           </p>
           <div className="flex flex-col items-center gap-6 md:flex-row md:gap-10">
             <Socials set="full" size="sm" />

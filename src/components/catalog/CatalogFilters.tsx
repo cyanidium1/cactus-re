@@ -66,12 +66,12 @@ export function CatalogFilters({ index, cities, types }: Props) {
 
   return (
     <>
-      {/* Desktop / tablet landscape: everything visible, applies at once */}
-      <div className="tile hidden p-6 lg:block" data-catalog-filters>
-        <div className="grid grid-cols-[auto_repeat(4,minmax(0,1fr))] items-end gap-4">
-          <div>
+      {/* Desktop and tablets (768 px up): everything visible, applies at once */}
+      <div className="tile hidden p-5 md:block lg:p-6" data-catalog-filters>
+        <div className="grid grid-cols-2 items-end gap-4 lg:grid-cols-[auto_repeat(4,minmax(0,1fr))]">
+          <div className="col-span-2 lg:col-span-1">
             <span className="label">{t("property")}</span>
-            <div className="flex rounded-xl border border-[#d5dedb] p-1 dark:border-[#1f2d31]" role="radiogroup" aria-label={t("property")}>
+            <div className="flex rounded-xl border border-[#d5dedb] p-1 *:flex-1 lg:*:flex-none dark:border-[#1f2d31]" role="radiogroup" aria-label={t("property")}>
               {DEALS.map((d) => (
                 <button
                   key={d || "all"}
@@ -129,8 +129,8 @@ export function CatalogFilters({ index, cities, types }: Props) {
         </div>
       </div>
 
-      {/* Phones and tablets: deal tabs + one Filters button that opens a sheet */}
-      <div className="tile p-3 lg:hidden" data-catalog-filters>
+      {/* Phones: deal tabs + one Filters button that opens a sheet */}
+      <div className="tile p-3 md:hidden" data-catalog-filters>
         <div className="grid grid-cols-3 gap-1 rounded-xl bg-black/[0.04] p-1 dark:bg-white/[0.05]" role="radiogroup" aria-label={t("property")}>
           {DEALS.map((d) => (
             <button
