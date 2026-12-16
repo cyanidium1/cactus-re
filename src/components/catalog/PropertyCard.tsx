@@ -171,7 +171,7 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
                 go(-1);
               }}
               aria-label={t("prevPhoto")}
-              className="absolute top-1/2 left-3 z-20 hidden size-9 -translate-y-1/2 place-items-center rounded-full bg-black/45 text-white opacity-0 transition-opacity group-hover/card:opacity-100 hover:bg-black/70 focus-visible:opacity-100 [@media(hover:hover)]:grid"
+              className={cn("absolute top-1/2 left-3 z-20 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-black/45 text-white transition-opacity hover:bg-black/70 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/card:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100", S && "max-sm:left-1.5 max-sm:size-7")}
             >
               <ChevronLeft size={20} />
             </button>
@@ -182,7 +182,7 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
                 go(1);
               }}
               aria-label={t("nextPhoto")}
-              className="absolute top-1/2 right-3 z-20 hidden size-9 -translate-y-1/2 place-items-center rounded-full bg-black/45 text-white opacity-0 transition-opacity group-hover/card:opacity-100 hover:bg-black/70 focus-visible:opacity-100 [@media(hover:hover)]:grid"
+              className={cn("absolute top-1/2 right-3 z-20 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-black/45 text-white transition-opacity hover:bg-black/70 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/card:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100", S && "max-sm:right-1.5 max-sm:size-7")}
               data-card-next
             >
               <ChevronRight size={20} />

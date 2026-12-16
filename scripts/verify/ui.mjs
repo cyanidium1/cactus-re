@@ -249,6 +249,20 @@ await withServer(async (base) => {
     if (new URL(m.url()).pathname !== "/") fail("swipe opened the listing");
     ok("phone: card photos swipe without opening the listing");
 
+    // No hover on a phone: the photo arrows are always visible, and a tap on one turns the photo
+    const arrow = await m.$eval("[data-card] [data-card-next]", (el) => {
+      const cs = getComputedStyle(el), r = el.getBoundingClientRect();
+      return { display: cs.display, opacity: +cs.opacity, w: r.width };
+    });
+    if (arrow.display === "none" || arrow.opacity < 0.9 || arrow.w < 24) fail("phone: photo arrows not visible without hover: " + JSON.stringify(arrow));
+    const before = await m.$eval("[data-card] [data-card-gallery] > div", (el) => el.style.transform);
+    await m.tap("[data-card] [data-card-next]");
+    await wait(500);
+    const after = await m.$eval("[data-card] [data-card-gallery] > div", (el) => el.style.transform);
+    if (after === before) fail("phone: tapping the arrow did not turn the photo: " + after);
+    if (new URL(m.url()).pathname !== "/") fail("phone: tapping the arrow opened the listing");
+    ok("phone: photo arrows always visible; a tap turns the photo, not open the listing");
+
     // Tap expand -> viewer; phone Back closes it and stays on the catalog
     await m.tap("[data-card] [data-card-expand]");
     await m.waitForSelector("[data-lightbox]");
