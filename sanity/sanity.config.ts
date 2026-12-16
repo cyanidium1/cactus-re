@@ -33,4 +33,15 @@ export default defineConfig({
   schema: {
     types: schemaTypes,
   },
+
+  // The editor only needs the content list: no releases, scheduled drafts, tasks or comments.
+  releases: {enabled: false},
+  scheduledDrafts: {enabled: false},
+  tasks: {enabled: false},
+  document: {comments: {enabled: false}},
+  announcements: {enabled: false},
+  tools: (prev, {currentUser}) =>
+    currentUser?.roles.some((r) => r.name === 'administrator')
+      ? prev
+      : prev.filter((tool) => tool.name !== 'vision'),
 })
