@@ -11,7 +11,7 @@ export async function Hero() {
   const t = await getTranslations("hero");
   return (
     <section className="container-x">
-      <div className="relative isolate h-[min(82vw,22rem)] overflow-hidden rounded-[1.75rem] bg-[#0b1215] sm:h-[22rem] lg:h-[26rem]">
+      <div className="relative isolate h-[min(64vw,22rem)] overflow-hidden rounded-[1.75rem] bg-[#0b1215] sm:h-[22rem] lg:h-[26rem]">
         {[1, 2, 3].map((n) => (
           <picture key={n} className="hero-slide" aria-hidden={n !== 1}>
             <source media="(max-width: 639px)" srcSet={`/images/hero/slider${n}-640.webp`} />

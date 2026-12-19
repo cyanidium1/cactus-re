@@ -2,18 +2,29 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { usePathname } from "next/navigation";
 import { ArrowUp } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 
 export function ScrollTop() {
   const t = useTranslations("nav");
-  const [show, setShow] = useState(false);
+  const pathname = usePathname();
+  const [deep, setDeep] = useState(false);
+  const [footer, setFooter] = useState(false);
   useEffect(() => {
-    const on = () => setShow(window.scrollY > 700);
+    const on = () => setDeep(window.scrollY > window.innerHeight * 2);
     on();
     window.addEventListener("scroll", on, { passive: true });
-    return () => window.removeEventListener("scroll", on);
-  }, []);
+    const f = document.querySelector("footer");
+    const io = f ? new IntersectionObserver(([e]) => setFooter(e.isIntersecting)) : null;
+    if (f) io!.observe(f);
+    return () => {
+      window.removeEventListener("scroll", on);
+      io?.disconnect();
+    };
+  }, [pathname]);
+  // the listing page has its own contact bar; the footer has its own links
+  const show = deep && !footer && !pathname.includes("/property/");
   return (
     <button
       type="button"

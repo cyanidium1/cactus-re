@@ -118,7 +118,7 @@ export function CatalogFilters({ index, cities, types }: Props) {
               </button>
             ))}
           </div>
-          <div className="flex gap-3">
+          <div className="ml-auto flex gap-3">
             <button type="button" className="btn btn-outline" onClick={() => apply(reset(filters))} disabled={!active}>
               {t("reset")}
             </button>

@@ -7,7 +7,6 @@ import { routing } from "@/i18n/routing";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { ScrollTop } from "@/components/layout/ScrollTop";
-import { Splash, SPLASH_SCRIPT } from "@/components/layout/Splash";
 import { Toaster } from "@/components/ui/toast";
 import { Analytics } from "@/components/layout/Analytics";
 import { social, localePath } from "@/lib/seo";
@@ -57,7 +56,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   return (
     <html lang={locale} className={`dark ${onest.variable} ${unbounded.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT + SPLASH_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <link rel="preconnect" href="https://cdn.sanity.io" crossOrigin="" />
       </head>
       <body className="flex min-h-dvh flex-col antialiased">
@@ -65,7 +64,6 @@ export default async function LocaleLayout({ children, params }: { children: Rea
           {t("skip")}
         </a>
         <NextIntlClientProvider>
-          <Splash />
           <Header />
           <main id="main" className="flex-1">
             {children}

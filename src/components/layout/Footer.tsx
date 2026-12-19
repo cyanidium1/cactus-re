@@ -64,7 +64,7 @@ export async function Footer() {
             <li className="flex items-center gap-3">
               <Phone size={20} className="shrink-0 text-[#11693d] dark:text-[#4ade80]" />
               <a href={CONTACTS.phoneHref} className="whitespace-nowrap hover:text-[#16a34a]">
-                {CONTACTS.phoneFooter}
+                {CONTACTS.phone}
               </a>
             </li>
           </ul>

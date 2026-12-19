@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { CARD_WIDTHS, FULL_WIDTHS, photoSrcSet, photoUrl, type Photo } from "@/lib/images";
-import { Camera, Expand } from "@/components/ui/icons";
+import { Camera, ChevronLeft, ChevronRight, Expand } from "@/components/ui/icons";
 import { RequestButton } from "@/components/layout/ActionButtons";
 
 const loadLightbox = () => import("@/components/catalog/Lightbox");
@@ -24,10 +24,10 @@ export function PropertyGallery({ photos, title }: { photos: Photo[]; title: str
   return (
     <div onPointerEnter={preload} onTouchStart={preload}>
       {/* Phone / tablet portrait */}
-      <div className="relative -mx-4 sm:mx-0 md:hidden" data-bleed>
+      <div className="relative overflow-hidden rounded-[1.25rem] md:hidden">
         <div
           ref={strip}
-          className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto sm:rounded-2xl"
+          className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto"
           onScroll={(e) => {
             const el = e.currentTarget;
             setCurrent(Math.round(el.scrollLeft / el.clientWidth));
@@ -50,6 +50,33 @@ export function PropertyGallery({ photos, title }: { photos: Photo[]; title: str
             </button>
           ))}
         </div>
+        {photos.length > 1 && (
+          <>
+            {/* no hover on a phone: the arrows are always there */}
+            {([-1, 1] as const).map((d) => (
+              <button
+                key={d}
+                type="button"
+                aria-label={d < 0 ? tc("prevPhoto") : tc("nextPhoto")}
+                onClick={() => {
+                  const el = strip.current;
+                  if (!el) return;
+                  const next = (current + d + photos.length) % photos.length;
+                  el.scrollTo({ left: next * el.clientWidth, behavior: "smooth" });
+                }}
+                className={`absolute top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-black/45 text-white active:bg-black/70 ${d < 0 ? "left-3" : "right-3"}`}
+                data-gallery-arrow={d}
+              >
+                {d < 0 ? <ChevronLeft size={20} /> : <ChevronRight size={20} />}
+              </button>
+            ))}
+            <div className="pointer-events-none absolute inset-x-0 bottom-3.5 flex justify-center gap-1.5" aria-hidden="true">
+              {Array.from({ length: Math.min(photos.length, 5) }, (_, k) => Math.min(Math.max(0, current - 2), Math.max(0, photos.length - 5)) + k).map((i) => (
+                <span key={i} className={`size-1.5 rounded-full bg-white/60 shadow transition-all ${i === current ? "w-4 bg-white" : ""}`} />
+              ))}
+            </div>
+          </>
+        )}
         <span className="pointer-events-none absolute right-3 bottom-3 flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-xs font-medium text-white tabular-nums">
           <Camera size={14} /> {current + 1} / {photos.length}
         </span>

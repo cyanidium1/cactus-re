@@ -151,7 +151,7 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
                     fetchPriority={priority && i === 0 ? "high" : "auto"}
                     decoding="async"
                     draggable={false}
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover/card:scale-[1.03]"
+                    className="h-full w-full object-cover text-transparent transition-transform duration-500 group-hover/card:scale-[1.03]"
                     data-card-photo={i}
                   />
                 )}
@@ -208,14 +208,16 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
               onFocus={() => void loadLightbox()}
               aria-label={t("expand")}
               title={t("expand")}
-              className={cn("absolute top-3 right-3 z-20 grid size-9 place-items-center rounded-full bg-black/45 text-white transition-colors hover:bg-[#11693d]", S && "max-sm:top-2 max-sm:right-2 max-sm:size-7 max-sm:[&_svg]:size-3.5")}
+              className={cn("absolute top-3 right-3 z-20 grid size-9 place-items-center rounded-full bg-black/45 text-white transition-colors hover:bg-[#11693d]", S && "max-sm:hidden")}
               data-card-expand
             >
               <Expand size={17} />
             </button>
-            <span className="pointer-events-none absolute right-3 bottom-3 z-20 hidden items-center gap-1 rounded-full bg-black/50 px-2 py-0.5 text-xs font-medium text-white tabular-nums sm:flex">
-              <Camera size={13} /> {index + 1}/{count}
-            </span>
+            {count > 1 && (
+              <span className={cn("pointer-events-none absolute right-3 bottom-3 z-20 hidden items-center gap-1 rounded-full bg-black/50 px-2 py-0.5 text-xs font-medium text-white tabular-nums sm:flex", S && "max-sm:hidden")}>
+                <Camera size={13} /> {index + 1}/{count}
+              </span>
+            )}
           </>
         )}
       </div>
@@ -241,19 +243,19 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
             {card.title}
           </Link>
         </h3>
-        <div className="mt-2 flex items-baseline justify-between gap-3">
-          <p className={cn("text-[1.35rem] font-bold whitespace-nowrap tabular-nums", S && "max-sm:text-base")} data-card-price>
-            {card.price}
-            {card.isRent && <span className="ml-1 text-sm font-medium text-[#5b6b68] max-sm:text-xs dark:text-[#93a3a0]">{t("perMonth")}</span>}
+        <p className={cn("mt-2 text-[1.35rem] leading-tight font-bold whitespace-nowrap tabular-nums", S && "max-sm:mt-1 max-sm:text-base")} data-card-price>
+          {card.price}
+          {card.isRent && <span className="ml-1 text-sm font-medium text-[#5b6b68] max-sm:text-xs dark:text-[#93a3a0]">{t("perMonth")}</span>}
+        </p>
+        {(card.ppm || card.condition) && (
+          <p className={cn("mt-1 truncate text-[13px] text-[#5b6b68] dark:text-[#93a3a0]", S && "max-sm:hidden")} data-card-sub>
+            {card.ppm && <span className="tabular-nums">{card.ppm}</span>}
+            {card.ppm && card.condition && <span aria-hidden="true"> · </span>}
+            {card.condition && <span title={`${t("condition")} ${card.condition}`}>{card.condition}</span>}
           </p>
-          {card.condition && (
-            <p className={cn("min-w-0 truncate text-xs text-[#5b6b68] first-letter:uppercase dark:text-[#93a3a0]", S && "max-sm:hidden")} title={`${t("condition")} ${card.condition}`}>
-              {card.condition}
-            </p>
-          )}
-        </div>
+        )}
 
-        <ul className={cn("mt-3 flex flex-wrap gap-1.5 text-[13px] text-[#33413e] dark:text-[#cfd8d5]", S && "max-sm:mt-1.5 max-sm:gap-1 max-sm:text-[11px]")}>
+        <ul className={cn("mt-auto flex flex-wrap gap-1.5 pt-3 text-[13px] text-[#33413e] dark:text-[#cfd8d5]", S && "max-sm:gap-1 max-sm:pt-1.5 max-sm:text-[11px]")}>
           {card.area && (
             <li className={cn("flex items-center gap-1.5 rounded-full bg-black/[0.05] px-2.5 py-1 whitespace-nowrap dark:bg-white/[0.07]", S && "max-sm:gap-1 max-sm:px-1.5 max-sm:py-0.5")} title={t("area")}>
               <AreaIcon size={15} className="shrink-0 text-[#22c55e]" /> {card.area} {tf("m2")}

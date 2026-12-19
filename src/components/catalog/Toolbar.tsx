@@ -48,7 +48,7 @@ export function Toolbar({ total }: { total: number }) {
 
   return (
     <div className="flex items-center justify-between gap-2" data-toolbar>
-      <p className="min-w-0 truncate text-[15px] font-semibold whitespace-nowrap" aria-live="polite" data-results-count>
+      <p className="min-w-0 truncate text-[13px] font-semibold whitespace-nowrap sm:text-[15px]" aria-live="polite" data-results-count>
         <span className="sm:hidden">{t("count", { count: total })}</span>
         <span className="max-sm:hidden">{t("found", { count: total })}</span>
       </p>

@@ -56,14 +56,10 @@ export default async function ContactPage({ params }: Props) {
               </div>
             </li>
           </ul>
-          <p className="mt-8 text-sm text-[#5b6b68] dark:text-[#93a3a0]">{tm("messengers")}</p>
-          <Socials set="full" className="mt-3 flex-wrap" />
-          <div className="mt-8 border-t border-black/5 pt-6 dark:border-white/10">
-            <p className="text-sm text-[#5b6b68] dark:text-[#93a3a0]">{tp("realtor")}</p>
-            <p className="mt-1 text-lg font-semibold">{tp("realtorName")}</p>
-          </div>
+          <Socials set="full" className="mt-6 flex-wrap" />
+          <p className="mt-6 border-t border-black/5 pt-5 text-lg font-semibold dark:border-white/10">{tp("realtorName")}</p>
         </div>
-        <div className="tile p-6 lg:col-span-7">
+        <div className="tile order-first p-6 lg:order-none lg:col-span-7">
           <h2 className="text-lg font-semibold">{tm("submitRequest")}</h2>
           <div className="mt-5">
             <RequestForm context="contact" />

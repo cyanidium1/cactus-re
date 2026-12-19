@@ -87,7 +87,7 @@ export function RangePopover({ kind, label, value, presets, onApply, align = "le
                 setOpen(false);
               }}
             >
-              {t("any")}
+              {t("resetShort")}
             </button>
             <button
               type="button"

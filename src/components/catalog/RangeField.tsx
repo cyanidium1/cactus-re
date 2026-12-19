@@ -44,12 +44,12 @@ export function RangeField({ kind, value, presets, onChange, onSubmit, idPrefix 
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-2 gap-2">
         {presets.map((p) => (
           <button
             key={`${p.min ?? 0}-${p.max ?? 0}`}
             type="button"
-            className="chip"
+            className="chip justify-center ring-1 ring-black/[0.06] ring-inset dark:bg-white/[0.06] dark:ring-white/[0.08]"
             aria-pressed={isActive(p)}
             onClick={() => onChange(isActive(p) ? {} : p)}
           >
@@ -58,7 +58,7 @@ export function RangeField({ kind, value, presets, onChange, onSubmit, idPrefix 
         ))}
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <label className="field gap-2" htmlFor={`${idPrefix}-min`}>
+        <label className="field gap-2 ring-1 ring-black/10 ring-inset focus-within:ring-[#16a34a] dark:ring-white/[0.12]" htmlFor={`${idPrefix}-min`}>
           <span className="shrink-0 text-sm text-[#5b6b68] dark:text-[#93a3a0]">{t("from")}</span>
           <input
             id={`${idPrefix}-min`}
@@ -78,7 +78,7 @@ export function RangeField({ kind, value, presets, onChange, onSubmit, idPrefix 
           />
           <span className="shrink-0 text-sm text-[#5b6b68] dark:text-[#93a3a0]">{unit}</span>
         </label>
-        <label className="field gap-2" htmlFor={`${idPrefix}-max`}>
+        <label className="field gap-2 ring-1 ring-black/10 ring-inset focus-within:ring-[#16a34a] dark:ring-white/[0.12]" htmlFor={`${idPrefix}-max`}>
           <span className="shrink-0 text-sm text-[#5b6b68] dark:text-[#93a3a0]">{t("to")}</span>
           <input
             id={`${idPrefix}-max`}

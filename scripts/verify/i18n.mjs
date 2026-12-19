@@ -17,6 +17,8 @@ const enOnly = [...enL].filter(([k, v]) => plain(v) && v !== ruL.get(k) && !k.st
 // Listing data whose English fields are themselves Russian (content, not code): excluded and reported.
 const rows = await groq(`*[_type=="property"]{_id, titleEnglish, titleRussian, roomsEnglish, stateEnglish}`);
 const cyr = /[А-Яа-яЁё]/;
+// same unit tidy as src/lib/format.ts tidyTitle: "54 м.кв." is shown as "54 м²"
+const tidy = (t) => t.replace(/(\d)\s*(?:м\.?\s?кв|кв\.?\s?м)\.?(?![а-яёa-z])/gi, "$1 м²").replace(/(\d)\s*(?:sq\.?\s?m|m\.?\s?sq|sqm)\.?(?![a-zа-яё])/gi, "$1 m²");
 const dataLeaks = new Set(rows.flatMap((r) => [r.titleEnglish, r.roomsEnglish, r.stateEnglish].filter((v) => v && cyr.test(v))));
 const noEnglishTitle = rows.filter((r) => !(r.titleEnglish || "").trim()).map((r) => r._id);
 
@@ -36,7 +38,7 @@ await withServer(async (base) => {
     const ruLeak = enOnly.filter((s) => ruT.includes(s) && !/^(Cactus|Email|Telegram|WhatsApp)/.test(s));
     if (enLeak.length) fail(`en${p} shows Russian UI strings: ${enLeak.slice(0, 5).join(" | ")}`);
     if (ruLeak.length) fail(`ru${p || "/"} shows English UI strings: ${ruLeak.slice(0, 5).join(" | ")}`);
-    for (const d of dataLeaks) enT = enT.split(d).join(" ");
+    for (const d of dataLeaks) enT = enT.split(d).join(" ").split(tidy(d)).join(" ");
     // Russian titles shown only where the listing has no English title at all (fallback)
     const cyrWords = (enT.match(/[А-Яа-яЁё][А-Яа-яЁё-]+/g) || []).filter((w) => !rows.some((r) => noEnglishTitle.includes(r._id) && (r.titleRussian || "").includes(w)));
     if (cyrWords.length) fail(`en${p} has Cyrillic text: ${[...new Set(cyrWords)].slice(0, 10).join(" ")}`);
@@ -55,9 +57,9 @@ await withServer(async (base) => {
   // Listing title is the English one on /en
   const pr = rows.find((r) => (r.titleEnglish || "").trim() && !cyr.test(r.titleEnglish));
   const enProp = await (await get(`${base}/en/property/${pr._id}`)).text();
-  if (!visibleText(enProp).includes(pr.titleEnglish.replace(/\s+/g, " ").trim())) fail("en property page does not show titleEnglish");
+  if (!visibleText(enProp).includes(tidy(pr.titleEnglish.replace(/\s+/g, " ").trim()))) fail("en property page does not show titleEnglish");
   const ruProp = await (await get(`${base}/property/${pr._id}`)).text();
-  if (pr.titleRussian && !visibleText(ruProp).includes(pr.titleRussian.replace(/\s+/g, " ").trim())) fail("ru property page does not show titleRussian");
+  if (pr.titleRussian && !visibleText(ruProp).includes(tidy(pr.titleRussian.replace(/\s+/g, " ").trim()))) fail("ru property page does not show titleRussian");
 
   console.log(report.join("\n"));
   console.log(`content note: ${dataLeaks.size} English fields in Sanity contain Cyrillic, ${noEnglishTitle.length} listings have no English title`);

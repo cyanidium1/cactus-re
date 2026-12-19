@@ -22,7 +22,7 @@ async function until(p, fn, what, ms = 10000) {
   fail(`${what} (waited ${ms} ms) on ${p.url()}`);
 }
 
-/** New page in its own clean context (no cookies), analytics blocked, Russian, splash already seen. */
+/** New page in its own clean context (no cookies), analytics blocked, Russian. */
 async function fresh(browser) {
   const ctx = await browser.createBrowserContext();
   const p = await ctx.newPage();
@@ -30,7 +30,6 @@ async function fresh(browser) {
   await cdp.send("Network.enable");
   await cdp.send("Network.setBlockedURLs", { urls: ["*mc.yandex.ru*", "*googletagmanager.com*", "*google-analytics.com*"] });
   await p.setExtraHTTPHeaders({ "accept-language": "ru-RU,ru;q=0.9" });
-  await p.evaluateOnNewDocument(() => localStorage.setItem("cactus-splash", "1"));
   return p;
 }
 

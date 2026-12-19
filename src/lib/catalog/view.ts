@@ -1,6 +1,6 @@
 import type { RawProperty } from "@/lib/sanity/queries";
 import { photoFromRef, type Photo } from "@/lib/images";
-import { clean, excerpt, formatArea, formatPrice } from "@/lib/format";
+import { capitalize, clean, excerpt, formatArea, formatPrice, formatPricePerM2, tidyTitle } from "@/lib/format";
 
 export type Locale = "ru" | "en";
 
@@ -12,6 +12,8 @@ export type CardData = {
   typeLabel: string | null;
   deal: "Sell" | "Rent" | null;
   price: string;
+  /** "1 494 €/м²", sales only */
+  ppm: string | null;
   isRent: boolean;
   area: string | null;
   rooms: string | null;
@@ -58,17 +60,18 @@ export function toCard(p: RawProperty, locale: Locale, labels: Labels): CardData
   const deal = p.deal === "Sell" || p.deal === "Rent" ? p.deal : null;
   return {
     id: p._id,
-    title: pick(locale, p.titleRussian, p.titleEnglish),
+    title: tidyTitle(pick(locale, p.titleRussian, p.titleEnglish)),
     city: p.city ?? null,
     cityLabel: p.city ? labels.city(p.city) : null,
     typeLabel: p.type ? labels.type(p.type) : null,
     deal,
-    price: formatPrice(p.price),
+    price: formatPrice(p.price, locale),
+    ppm: deal === "Sell" ? formatPricePerM2(p.price, p.areaActual, locale) : null,
     isRent: deal === "Rent",
-    area: formatArea(p.areaActual),
-    rooms: roomsLabel(locale, pick(locale, p.roomsRussian, p.roomsEnglish)),
+    area: formatArea(p.areaActual, locale),
+    rooms: capitalize(roomsLabel(locale, pick(locale, p.roomsRussian, p.roomsEnglish)) ?? "") || null,
     bathrooms: clean(p.bathroomNumber) || null,
-    condition: pick(locale, p.stateRussian, p.stateEnglish) || null,
+    condition: capitalize(pick(locale, p.stateRussian, p.stateEnglish)) || null,
     excerpt: excerpt(pick(locale, p.descriptionRussian, p.descriptionEnglish), 260),
     photos: propertyPhotos(p),
   };

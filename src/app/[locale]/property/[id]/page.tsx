@@ -4,7 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { getCardsByIds, getCatalogIndex, getProperty } from "@/lib/sanity/queries";
 import { pick, propertyPhotos, roomsLabel, toCard, type Locale } from "@/lib/catalog/view";
 import { getLabels } from "@/lib/catalog/labels";
-import { clean, excerpt, formatArea, formatPrice } from "@/lib/format";
+import { capitalize, clean, excerpt, formatArea, formatPrice, formatPricePerM2, tidyTitle } from "@/lib/format";
 import { ogPhotoUrl, photoUrl } from "@/lib/images";
 import { social, localePath } from "@/lib/seo";
 import { CONTACTS, SITE_URL } from "@/lib/contacts";
@@ -26,15 +26,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const locale = await resolveLocale(params);
   const p = await getProperty(id);
   if (!p) return {};
-  const title = pick(locale as Locale, p.titleRussian, p.titleEnglish);
+  const title = tidyTitle(pick(locale as Locale, p.titleRussian, p.titleEnglish));
   const labels = await getLabels(locale);
   const tc = await getTranslations({ locale, namespace: "card" });
   const tf = await getTranslations({ locale, namespace: "filters" });
   // Preview line built from the listing itself: price, city, area, rooms, then the start of the description.
   const facts = [
-    p.price != null ? formatPrice(p.price) + (p.deal === "Rent" ? ` ${tc("perMonth")}` : "") : null,
+    p.price != null ? formatPrice(p.price, locale as Locale) + (p.deal === "Rent" ? ` ${tc("perMonth")}` : "") : null,
     p.city ? labels.city(p.city) : null,
-    formatArea(p.areaActual) ? `${formatArea(p.areaActual)} ${tf("m2")}` : null,
+    formatArea(p.areaActual, locale as Locale) ? `${formatArea(p.areaActual, locale as Locale)} ${tf("m2")}` : null,
     roomsLabel(locale as Locale, clean(pick(locale as Locale, p.roomsRussian, p.roomsEnglish))),
   ].filter(Boolean).join(" · ");
   const text = excerpt(pick(locale as Locale, p.descriptionRussian, p.descriptionEnglish), 150);
@@ -67,15 +67,17 @@ export default async function PropertyPage({ params }: Props) {
   const t = await getTranslations("property");
   const tc = await getTranslations("card");
   const labels = await getLabels(locale);
-  const title = pick(loc, p.titleRussian, p.titleEnglish);
+  const title = tidyTitle(pick(loc, p.titleRussian, p.titleEnglish));
   const description = pick(loc, p.descriptionRussian, p.descriptionEnglish);
   const photos = propertyPhotos(p);
   const isRent = p.deal === "Rent";
-  const price = formatPrice(p.price);
-  const rooms = roomsLabel(loc, pick(loc, p.roomsRussian, p.roomsEnglish)) ?? "";
+  const price = formatPrice(p.price, loc);
+  const ppm = p.deal === "Sell" ? formatPricePerM2(p.price, p.areaActual, loc) : null;
+  const rooms = capitalize(roomsLabel(loc, pick(loc, p.roomsRussian, p.roomsEnglish)) ?? "");
   const condition = pick(loc, p.stateRussian, p.stateEnglish);
-  const area = formatArea(p.areaActual);
-  const areaCert = formatArea(p.areaCertificate);
+  const area = formatArea(p.areaActual, loc);
+  // the certificate area only when it says something the actual area does not
+  const areaCert = p.areaCertificate != null && p.areaCertificate !== p.areaActual ? formatArea(p.areaCertificate, loc) : null;
   const video = youtubeId(p.youtubeLink);
   const mapLink = clean(p.locationGmapsLink).startsWith("http") ? clean(p.locationGmapsLink) : null;
   const homeHref = locale === "ru" ? "/" : "/en";
@@ -150,7 +152,7 @@ export default async function PropertyPage({ params }: Props) {
 
         {/* Title row (Domlivo): what and where on the left, how much and what to do on the right. */}
         <div className="mt-3 grid items-start gap-4 lg:mt-4 lg:grid-cols-12 lg:gap-10">
-          <div className="min-w-0 lg:col-span-8">
+          <div className="min-w-0 lg:col-span-12">
             <h1 className="heading-caps text-[1.2rem] text-balance [overflow-wrap:anywhere] sm:text-[1.5rem] lg:text-[1.85rem]">{title}</h1>
             {p.city && (
               <p className="mt-1.5 flex items-center gap-1.5 text-[15px] text-[#5b6b68] dark:text-[#93a3a0]">
@@ -180,7 +182,7 @@ export default async function PropertyPage({ params }: Props) {
             )}
           </div>
 
-          <div className="min-w-0 lg:col-span-4 lg:border-l lg:border-black/10 lg:pl-10 dark:lg:border-white/10" data-price-box>
+          <div className="min-w-0 lg:hidden" data-price-box>
             <div className="flex items-center gap-3">
               <p className="text-[1.6rem] leading-none font-bold whitespace-nowrap tabular-nums lg:text-[2rem]">
                 {price}
@@ -188,10 +190,7 @@ export default async function PropertyPage({ params }: Props) {
               </p>
               {dealLabel && <span className="rounded-full bg-[#11693d]/12 px-2.5 py-0.5 text-sm font-semibold text-[#11693d] dark:bg-[#16a34a]/15 dark:text-[#4ade80]">{dealLabel}</span>}
             </div>
-            <div className="mt-4 hidden gap-2 lg:grid">
-              <RequestButton context="property" className="btn btn-primary w-full" label={t("btnSubmitReq")} />
-              <ContactButton className="btn btn-outline w-full" />
-            </div>
+            {ppm && <p className="mt-1.5 text-sm text-[#5b6b68] tabular-nums dark:text-[#93a3a0]">{ppm}</p>}
           </div>
         </div>
 
@@ -201,16 +200,14 @@ export default async function PropertyPage({ params }: Props) {
 
         <div className="mt-6 grid items-start gap-6 lg:mt-8 lg:grid-cols-12 lg:gap-10">
           <div className="min-w-0 lg:col-span-8">
-            <section className="tile relative overflow-hidden p-5 lg:p-6">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/images/cactusSvg.svg" alt="" aria-hidden="true" className="pointer-events-none absolute -right-16 -bottom-10 w-48 opacity-10" />
+            <section className="tile p-5 lg:p-6">
               <h2 className={sectionTitle}>{t("propertyInfo")}</h2>
               <dl className="relative mt-3 grid gap-x-8 text-[15px] sm:grid-cols-2">
                 {facts
                   .filter(([, v]) => v)
                   .map(([k, v]) => (
                     <div key={k} className="flex items-baseline justify-between gap-4 border-b border-black/5 py-2.5 last:border-0 sm:[&:nth-last-child(2):nth-child(odd)]:border-0 dark:border-white/10">
-                      <dt className="text-[#5b6b68] dark:text-[#93a3a0]">{k}</dt>
+                      <dt className="text-[#5b6b68] dark:text-[#93a3a0]">{k.replace(/:\s*$/, "")}</dt>
                       <dd className="text-right font-medium [overflow-wrap:anywhere] first-letter:uppercase">{v}</dd>
                     </div>
                   ))}
@@ -241,6 +238,24 @@ export default async function PropertyPage({ params }: Props) {
           </div>
 
           <aside className="min-w-0 lg:sticky lg:top-24 lg:col-span-4">
+            <div className="tile mb-4 hidden p-5 lg:block" data-aside-price>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <p className="text-[1.85rem] leading-none font-bold whitespace-nowrap tabular-nums">
+                  {price}
+                  {isRent && <span className="ml-1 text-base font-medium text-[#5b6b68] dark:text-[#93a3a0]">{tc("perMonth")}</span>}
+                </p>
+                {dealLabel && <span className="rounded-full bg-[#11693d]/12 px-2.5 py-0.5 text-sm font-semibold text-[#11693d] dark:bg-[#16a34a]/15 dark:text-[#4ade80]">{dealLabel}</span>}
+              </div>
+              {ppm && <p className="mt-2 text-sm text-[#5b6b68] tabular-nums dark:text-[#93a3a0]">{ppm}</p>}
+              <div className="mt-5 grid gap-2">
+                <RequestButton context="property" className="btn btn-primary w-full" label={t("btnSubmitReq")} />
+                <ContactButton className="btn btn-outline w-full" />
+              </div>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="btn btn-outline w-full">WhatsApp</a>
+                <a href={CONTACTS.telegram} target="_blank" rel="noopener noreferrer" className="btn btn-outline w-full">Telegram</a>
+              </div>
+            </div>
             <div className="tile p-5">
               <p className="text-sm text-[#5b6b68] dark:text-[#93a3a0]">{t("realtor")}</p>
               <p className="mt-0.5 text-lg font-semibold">{t("realtorName")}</p>
@@ -258,9 +273,9 @@ export default async function PropertyPage({ params }: Props) {
           <h2 id="similar-title" className={sectionTitle}>
             {t("similar")}
           </h2>
-          <div className="mt-4 grid gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-6 lg:grid-cols-3">
             {similar.map((c) => (
-              <PropertyCard key={c.id} card={c} />
+              <PropertyCard key={c.id} card={c} view="small" />
             ))}
           </div>
         </section>

@@ -68,18 +68,14 @@ await withServer(async (base) => {
     await page.setViewport({ width: 1440, height: 900 });
     await page.setExtraHTTPHeaders({ "accept-language": "ru-RU,ru;q=0.9" });
 
-    // Splash: first visit only
+    // No startup loader: the catalog paints straight away, on the first visit too
     await page.goto(base + "/", { waitUntil: "domcontentloaded" });
-    const first = await page.evaluate(() => document.documentElement.classList.contains("show-splash") && getComputedStyle(document.querySelector(".splash")).display !== "none");
-    if (!first) fail("splash not shown on the first visit");
-    await wait(2300);
-    const gone = await page.evaluate(() => !document.documentElement.classList.contains("show-splash"));
-    if (!gone) fail("splash did not go away");
-    await page.goto(base + "/", { waitUntil: "domcontentloaded" });
-    if (await page.evaluate(() => document.documentElement.classList.contains("show-splash"))) fail("splash shown again on the second visit");
-    await page.goto(base + "/en", { waitUntil: "domcontentloaded" });
-    if (await page.evaluate(() => document.documentElement.classList.contains("show-splash"))) fail("splash shown again on /en");
-    ok("splash: shown on first visit, not on later visits");
+    const loader = await page.evaluate(() => ({
+      el: !!document.querySelector(".splash, [class*='splash']"),
+      cls: document.documentElement.className.includes("splash"),
+    }));
+    if (loader.el || loader.cls) fail("startup loader still on the page: " + JSON.stringify(loader));
+    ok("no startup loader: the catalog shows at once");
     // visiting /en stores the EN choice in a cookie ("/" would then open /en); start the rest in Russian
     await page.deleteCookie({ name: "NEXT_LOCALE", url: base });
 

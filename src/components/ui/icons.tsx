@@ -58,8 +58,8 @@ export const GridIcon = (p: P) => (
 );
 export const LargeIcon = (p: P) => (
   <Stroke {...p}>
-    <rect x="3" y="3" width="18" height="12" rx="1.5" />
-    <path d="M3 19h12M3 22h7" />
+    <rect x="4" y="3" width="16" height="18" rx="2" />
+    <path d="M4 14h16" />
   </Stroke>
 );
 export const ListIcon = (p: P) => (

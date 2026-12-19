@@ -8,7 +8,9 @@ import { groq } from "./sanity.mjs";
 const SITE = "https://www.cactus-realestate.com";
 const p = await groq(`*[_type=="property" && count(allPhotos) > 0 && defined(price)] | order(_createdAt desc)[0]{_id, titleRussian, titleEnglish, price}`);
 if (!p) fail("no listing with photos in Sanity");
-const priceText = `€ ${Number(p.price).toLocaleString("en-US")}`;
+// "90 000 €" on ru, "€90,000" on en (src/lib/format.ts formatPrice)
+const priceText = (locale) => locale === "en" ? `€${Math.round(p.price).toLocaleString("en-US")}` : `${Math.round(p.price).toLocaleString("ru-RU")}\u00a0€`;
+const tidy = (t) => t.replace(/(\d)\s*(?:м\.?\s?кв|кв\.?\s?м)\.?(?![а-яёa-z])/gi, "$1 м²").replace(/(\d)\s*(?:sq\.?\s?m|m\.?\s?sq|sqm)\.?(?![a-zа-яё])/gi, "$1 m²");
 
 const meta = (html, key) => {
   const re = new RegExp(`<meta[^>]+(?:property|name)="${key.replace(/:/g, ":")}"[^>]*content="([^"]*)"`, "i");
@@ -36,8 +38,8 @@ await withServer(async (base) => {
     if (m["og:locale"] !== (locale === "ru" ? "ru_RU" : "en_US")) fail(`${path}: og:locale ${m["og:locale"]}`);
     if (m["twitter:card"] !== "summary_large_image") fail(`${path}: twitter:card ${m["twitter:card"]}`);
     if (!/^https:\/\//.test(m["og:image"])) fail(`${path}: og:image not absolute: ${m["og:image"]}`);
-    if (wantTitle && m["og:title"].trim() !== wantTitle.trim()) fail(`${path}: og:title "${m["og:title"]}" is not the listing title "${wantTitle}"`);
-    if (wantTitle && !m["og:description"].includes(priceText)) fail(`${path}: og:description has no price ${priceText}: ${m["og:description"]}`);
+    if (wantTitle && m["og:title"].trim() !== tidy(wantTitle.trim())) fail(`${path}: og:title "${m["og:title"]}" is not the listing title "${wantTitle}"`);
+    if (wantTitle && !m["og:description"].includes(priceText(locale))) fail(`${path}: og:description has no price ${priceText(locale)}: ${m["og:description"]}`);
     if (wantTitle && !m["og:image"].startsWith("https://cdn.sanity.io/")) fail(`${path}: listing preview does not use the listing photo: ${m["og:image"]}`);
     if (locale === "en" && /[А-Яа-яЁё]/.test(m["og:title"] + m["og:description"]) && !wantTitle) fail(`${path}: Cyrillic in English preview`);
     // The image must load as JPEG/PNG. Site files are not deployed yet, so fetch those from the local build.

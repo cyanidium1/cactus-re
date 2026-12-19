@@ -4,6 +4,8 @@ import { Logo } from "@/components/ui/Logo";
 import { Socials } from "./Socials";
 import { MenuDrawer } from "./MenuDrawer";
 import { LanguageSwitch } from "./LanguageSwitch";
+import { Phone } from "@/components/ui/icons";
+import { CONTACTS } from "@/lib/contacts";
 
 export async function Header() {
   const t = await getTranslations("meta");
@@ -22,6 +24,9 @@ export async function Header() {
         </Link>
         <div className="flex items-center justify-end gap-2">
           <LanguageSwitch className="hidden sm:inline-flex" />
+          <a href={CONTACTS.phoneHref} aria-label={CONTACTS.phone} className="grid size-10 place-items-center rounded-full text-[#11693d] hover:bg-black/5 sm:hidden dark:text-[#4ade80] dark:hover:bg-white/10" data-header-call>
+            <Phone size={19} />
+          </a>
           <MenuDrawer />
         </div>
         </div>
