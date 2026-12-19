@@ -14,6 +14,7 @@ import { Socials } from "./Socials";
 
 export function MenuDrawer() {
   const t = useTranslations("nav");
+  const tf = useTranslations("favorites");
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const burger = useRef<HTMLButtonElement>(null);
@@ -77,6 +78,9 @@ export function MenuDrawer() {
                 </a>
                 <Link href="/" className="py-2 text-lg font-medium hover:text-[#16a34a]" onClick={() => setOpen(false)}>
                   {t("catalogue")}
+                </Link>
+                <Link href="/favorites" className="py-2 text-lg font-medium hover:text-[#16a34a]" onClick={() => setOpen(false)}>
+                  {tf("title")}
                 </Link>
                 <RequestButton context="menu" className="py-2 text-left text-lg font-medium hover:text-[#16a34a]" label={t("postAnAd")} />
                 <div className="mt-4 flex items-center gap-3">

@@ -1,4 +1,12 @@
 {
+  "favorites": {
+    "title": "Избранное",
+    "add": "В избранное",
+    "remove": "Убрать из избранного",
+    "empty": "Здесь появятся объекты, которые вы отметите сердечком.",
+    "toCatalog": "Перейти в каталог",
+    "count": "{count, plural, one {# объект} few {# объекта} many {# объектов} other {# объекта}}"
+  },
   "meta": {
     "siteName": "Cactus Real Estate",
     "homeTitle": "Cactus Real Estate — ключи от квартиры вашей мечты",
@@ -87,6 +95,8 @@
     "Vlore": "Влёра"
   },
   "card": {
+    "contact": "Связаться",
+    "request": "Оставить заявку",
     "price": "Цена",
     "condition": "Состояние",
     "perMonth": "/ мес",

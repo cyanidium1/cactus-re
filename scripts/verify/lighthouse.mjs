@@ -5,7 +5,7 @@ import { writeFileSync, mkdirSync } from "node:fs";
 import { withServer, fail } from "./serve.mjs";
 import { groq } from "./sanity.mjs";
 
-const MIN = 85;
+const MIN = 90; // green zone
 const id = await groq(`*[_type=="property" && count(allPhotos) > 3] | order(_createdAt desc)[0]._id`);
 mkdirSync(".unlazy/cactus/lighthouse", { recursive: true });
 
@@ -13,7 +13,7 @@ await withServer(async (base) => {
   const chrome = await chromeLauncher.launch({ chromePath: process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe", chromeFlags: ["--headless=new", "--no-first-run"] });
   const results = [];
   try {
-    for (const [name, url] of [["home", base + "/"], ["property", `${base}/property/${id}`], ["home-en", base + "/en"]]) {
+    for (const [name, url] of [["home", base + "/"], ["property", `${base}/property/${id}`], ["home-en", base + "/en"], ["property-en", `${base}/en/property/${id}`], ["contact", base + "/contact"], ["privacy", base + "/privacy"], ["favorites", base + "/favorites"], ["filtered", base + "/?sellOrRent=Rent&city=Durres"]]) {
       // best of two runs: the first run also warms the server
       let best = null;
       for (let i = 0; i < 2; i++) {

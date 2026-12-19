@@ -61,7 +61,11 @@ export function CatalogFilters({ index, cities, types }: Props) {
   const active = activeFilterCount(filters);
 
   const dealLabel = (d: "" | Deal) => (d === "Sell" ? t("buy") : d === "Rent" ? t("rent") : t("all"));
-  const cityOptions = [{ value: "", label: t("all") }, ...cities.map((c) => ({ ...c, count: counts.city[c.value] ?? 0 }))];
+  // only cities that have listings for the other chosen filters (the chosen city always stays)
+  const cityOptions = [
+    { value: "", label: t("all") },
+    ...cities.map((c) => ({ ...c, count: counts.city[c.value] ?? 0 })).filter((c) => c.count > 0 || c.value === filters.city),
+  ];
   const typeOptions = [{ value: "", label: t("all") }, ...types.map((c) => ({ ...c, count: counts.type[c.value] ?? 0 }))];
 
   return (
@@ -227,6 +231,7 @@ function FilterSheet({ items, cities, types, onClose }: { items: ReturnType<type
               {cities.map((c) => {
                 const n = counts.city[c.value] ?? 0;
                 const on = draft.city === c.value;
+                if (!n && !on) return null; // no listings there for these filters
                 return (
                   <button key={c.value} type="button" className="chip" aria-pressed={on} disabled={!n && !on} onClick={() => setDraft({ ...draft, city: on ? undefined : c.value })}>
                     {c.label}

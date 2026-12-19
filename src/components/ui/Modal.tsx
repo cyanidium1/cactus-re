@@ -53,7 +53,7 @@ export function Modal({ open, onClose, title, closeLabel, children, className }:
   if (!open || typeof document === "undefined") return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[120] flex items-end justify-center sm:items-center sm:p-6" role="presentation">
+    <div className="fixed inset-0 z-[260] flex items-end justify-center sm:items-center sm:p-6" role="presentation" data-modal-open>
       <div className="absolute inset-0 animate-fade-in bg-black/70" onClick={onClose} aria-hidden="true" />
       <div
         ref={panel}

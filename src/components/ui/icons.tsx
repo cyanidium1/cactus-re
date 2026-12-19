@@ -23,6 +23,8 @@ function Stroke({ size = 20, children, ...rest }: P & { children: React.ReactNod
   );
 }
 
+export const Heart = (p: P) => <Stroke {...p}><path d="M19.5 12.6 12 20l-7.5-7.4A4.9 4.9 0 0 1 12 6.3a4.9 4.9 0 0 1 7.5 6.3Z" /></Stroke>;
+export const ChatIcon = (p: P) => <Stroke {...p}><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" /></Stroke>;
 export const ChevronLeft = (p: P) => <Stroke {...p}><path d="m15 18-6-6 6-6" /></Stroke>;
 export const ChevronRight = (p: P) => <Stroke {...p}><path d="m9 18 6-6-6-6" /></Stroke>;
 export const ChevronDown = (p: P) => <Stroke {...p}><path d="m6 9 6 6 6-6" /></Stroke>;

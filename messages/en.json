@@ -1,4 +1,12 @@
 {
+  "favorites": {
+    "title": "Favourites",
+    "add": "Add to favourites",
+    "remove": "Remove from favourites",
+    "empty": "Listings you mark with a heart will appear here.",
+    "toCatalog": "Go to the catalog",
+    "count": "{count, plural, one {# listing} other {# listings}}"
+  },
   "meta": {
     "siteName": "Cactus Real Estate",
     "homeTitle": "Cactus Real Estate — keys to your dream apartment",
@@ -87,6 +95,8 @@
     "Vlore": "Vlorë"
   },
   "card": {
+    "contact": "Contact",
+    "request": "Send a request",
     "price": "Price",
     "condition": "Condition",
     "perMonth": "/ month",

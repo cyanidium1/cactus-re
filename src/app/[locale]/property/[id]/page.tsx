@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { getCardsByIds, getCatalogIndex, getProperty } from "@/lib/sanity/queries";
+import { FavoriteButton } from "@/components/catalog/FavoriteButton";
 import { pick, propertyPhotos, roomsLabel, toCard, type Locale } from "@/lib/catalog/view";
 import { getLabels } from "@/lib/catalog/labels";
 import { capitalize, clean, excerpt, formatArea, formatPrice, formatPricePerM2, tidyTitle } from "@/lib/format";
@@ -189,6 +190,7 @@ export default async function PropertyPage({ params }: Props) {
                 {isRent && <span className="ml-1 text-base font-medium text-[#5b6b68] dark:text-[#93a3a0]">{tc("perMonth")}</span>}
               </p>
               {dealLabel && <span className="rounded-full bg-[#11693d]/12 px-2.5 py-0.5 text-sm font-semibold text-[#11693d] dark:bg-[#16a34a]/15 dark:text-[#4ade80]">{dealLabel}</span>}
+              <FavoriteButton id={p._id} size={20} className="ml-auto size-11 border border-black/10 hover:border-[#ef4444]/50 dark:border-white/15" />
             </div>
             {ppm && <p className="mt-1.5 text-sm text-[#5b6b68] tabular-nums dark:text-[#93a3a0]">{ppm}</p>}
           </div>
@@ -245,6 +247,7 @@ export default async function PropertyPage({ params }: Props) {
                   {isRent && <span className="ml-1 text-base font-medium text-[#5b6b68] dark:text-[#93a3a0]">{tc("perMonth")}</span>}
                 </p>
                 {dealLabel && <span className="rounded-full bg-[#11693d]/12 px-2.5 py-0.5 text-sm font-semibold text-[#11693d] dark:bg-[#16a34a]/15 dark:text-[#4ade80]">{dealLabel}</span>}
+                <FavoriteButton id={p._id} size={20} className="ml-auto size-11 border border-black/10 hover:border-[#ef4444]/50 dark:border-white/15" />
               </div>
               {ppm && <p className="mt-2 text-sm text-[#5b6b68] tabular-nums dark:text-[#93a3a0]">{ppm}</p>}
               <div className="mt-5 grid gap-2">

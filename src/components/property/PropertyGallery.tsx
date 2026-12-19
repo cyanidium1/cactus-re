@@ -42,7 +42,8 @@ export function PropertyGallery({ photos, title }: { photos: Photo[]; title: str
                 srcSet={photoSrcSet(p, CARD_WIDTHS)}
                 sizes="100vw"
                 alt={i === 0 ? title : ""}
-                loading={i === 0 ? "eager" : "lazy"}
+                // the next photos are off to the side, where lazy loading would wait: fetch the first few now
+                loading={i <= Math.min(current + 2, photos.length) ? "eager" : "lazy"}
                 fetchPriority={i === 0 ? "high" : "auto"}
                 decoding="async"
                 className="h-full w-full object-cover"
@@ -127,7 +128,7 @@ export function PropertyGallery({ photos, title }: { photos: Photo[]; title: str
           start={open}
           title={title}
           onClose={() => setOpen(null)}
-          action={<RequestButton context="property" className="btn btn-primary" label={t("btnSubmitReq")} />}
+          action={<RequestButton context="property" className="btn btn-primary" label={t("btnSubmitReq")} onDone={() => setOpen(null)} data-lightbox-request />}
         />
       )}
     </div>

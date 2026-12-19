@@ -62,6 +62,8 @@ export default function Lightbox({ photos, start, title, onClose, action }: Prop
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // a form opened from the viewer ("Оставить заявку") owns the keyboard: Esc closes it, not the photos
+      if (document.querySelector("[data-modal-open]")) return;
       if (e.key === "Escape") onClose();
       else if (e.key === "ArrowRight") go(1);
       else if (e.key === "ArrowLeft") go(-1);

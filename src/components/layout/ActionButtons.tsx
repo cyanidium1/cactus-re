@@ -14,21 +14,47 @@ export function RequestButton({
   className,
   label,
   children,
+  pageURL,
+  onDone,
+  ariaLabel,
+  ...rest
 }: {
   context: "menu" | "property";
   className?: string;
   label?: string;
   children?: React.ReactNode;
-}) {
+  /** listing link for a request sent from somewhere else (a card) */
+  pageURL?: string;
+  /** after a sent request (e.g. also close the photo viewer it was opened from) */
+  onDone?: () => void;
+  ariaLabel?: string;
+} & Record<`data-${string}`, unknown>) {
   const t = useTranslations("modal");
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className={className ?? "btn btn-primary"} onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        className={className ?? "btn btn-primary"}
+        aria-label={ariaLabel}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setOpen(true);
+        }}
+        {...rest}
+      >
         {children ?? label ?? t("submitRequest")}
       </button>
       <Modal open={open} onClose={() => setOpen(false)} title={t("submitRequest")} closeLabel={t("close")}>
-        <RequestForm context={context} onDone={() => setOpen(false)} />
+        <RequestForm
+          context={context}
+          pageURL={pageURL}
+          onDone={() => {
+            setOpen(false);
+            onDone?.();
+          }}
+        />
       </Modal>
     </>
   );

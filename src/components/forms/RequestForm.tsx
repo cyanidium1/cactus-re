@@ -10,9 +10,11 @@ type Props = {
   /** "menu": with the Buy/Rent choice (old sideBar form); "property": sends the page URL (old objectPage form) */
   context: "menu" | "property" | "contact";
   onDone?: () => void;
+  /** the listing this request is about, when the form is not on that listing's page */
+  pageURL?: string;
 };
 
-export function RequestForm({ context, onDone }: Props) {
+export function RequestForm({ context, onDone, pageURL }: Props) {
   const t = useTranslations("form");
   const tm = useTranslations("modal");
   const [name, setName] = useState("");
@@ -44,7 +46,7 @@ export function RequestForm({ context, onDone }: Props) {
           email,
           message,
           selectedOption: context === "menu" ? option : undefined,
-          pageURL: context === "property" ? window.location.href : undefined,
+          pageURL: context === "property" ? (pageURL ? new URL(pageURL, window.location.origin).href : window.location.href) : undefined,
         }),
       });
       if (!res.ok) throw new Error(String(res.status));

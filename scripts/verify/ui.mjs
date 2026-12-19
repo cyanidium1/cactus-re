@@ -189,6 +189,16 @@ await withServer(async (base) => {
     await waitUrl(page, (u) => u.href === listUrl, "← Каталог link");
     ok("“Каталог” link on a listing returns to the same filtered page");
 
+    // City list shows only cities with listings for the chosen deal (counts > 0)
+    await page.goto(base + "/?sellOrRent=Rent", { waitUntil: "networkidle2" });
+    const cityBtn = await page.evaluateHandle(() => [...document.querySelectorAll("main [aria-haspopup]")].find((b) => b.closest("div")?.parentElement?.textContent?.includes("Город")));
+    await cityBtn.click();
+    await wait(300);
+    const zero = await page.evaluate(() => [...document.querySelectorAll("[role=listbox] [role=option]")].map((o) => o.textContent.trim()).filter((t) => /\D0$/.test(t)));
+    if (zero.length) fail("city list shows cities with 0 listings: " + zero.join(", "));
+    await page.keyboard.press("Escape");
+    ok("city list: only cities with listings for the chosen filters");
+
     // Language switch keeps path + query
     await page.goto(base + "/?sellOrRent=Rent&city=Durres", { waitUntil: "networkidle2" });
     await page.evaluate(() => document.querySelector('header a[hreflang="en"]').click());
@@ -244,6 +254,73 @@ await withServer(async (base) => {
     if (!/-100%/.test(t)) fail("swipe did not change the card photo: " + t);
     if (new URL(m.url()).pathname !== "/") fail("swipe opened the listing");
     ok("phone: card photos swipe without opening the listing");
+
+    // Small cards: heart, expand and arrows are all there and never overlap each other
+    await m.goto(base + "/?view=small", { waitUntil: "networkidle2" });
+    await wait(400);
+    const clash = await m.$eval("[data-card]", (c) => {
+      const box = (sel) => { const e = c.querySelector(sel); if (!e || getComputedStyle(e).display === "none") return null; const r = e.getBoundingClientRect(); return { sel, l: r.left, r: r.right, t: r.top, b: r.bottom }; };
+      const items = ["[data-favorite]", "[data-card-expand]", "[data-card-next]", "[data-card-prev]"].map(box);
+      const missing = ["[data-favorite]", "[data-card-expand]", "[data-card-next]"].filter((sel, i) => !items[i]);
+      const hit = [];
+      const xs = items.filter(Boolean);
+      for (let i = 0; i < xs.length; i++) for (let j = i + 1; j < xs.length; j++) {
+        const p = xs[i], q = xs[j];
+        if (p.l < q.r && q.l < p.r && p.t < q.b && q.t < p.b) hit.push(p.sel + " x " + q.sel);
+      }
+      return { missing, hit };
+    });
+    if (clash.missing.length) fail("small card misses photo controls: " + clash.missing.join(", "));
+    if (clash.hit.length) fail("small card photo controls overlap: " + clash.hit.join("; "));
+    ok("phone small cards: heart, expand and arrows present, none overlapping");
+
+    // Favourites: the heart saves the listing (localStorage), the header counts it, /favorites lists it
+    await m.evaluate(() => localStorage.removeItem("cactus-favorites"));
+    await m.reload({ waitUntil: "networkidle2" });
+    const favId = await m.$eval("[data-card] [data-favorite]", (el) => el.getAttribute("data-favorite"));
+    await m.$eval("[data-card] [data-favorite]", (el) => el.click());
+    await wait(200);
+    const favState = await m.evaluate(() => ({ stored: JSON.parse(localStorage.getItem("cactus-favorites") || "[]"), pressed: document.querySelector("[data-card] [data-favorite]").getAttribute("aria-pressed"), url: location.pathname, badge: document.querySelector("[data-header-favorites]")?.textContent.trim() }));
+    if (!favState.stored.includes(favId) || favState.pressed !== "true") fail("heart did not save the listing: " + JSON.stringify(favState));
+    if (favState.url !== "/") fail("heart tap opened the listing");
+    if (favState.badge !== "1") fail("header heart does not count the saved listing: " + favState.badge);
+    await m.goto(base + "/favorites", { waitUntil: "networkidle2" });
+    await m.waitForSelector("[data-card]", { timeout: 15000 });
+    const favCards = await m.$$eval("[data-card] [data-favorite]", (els) => els.map((e) => e.getAttribute("data-favorite")));
+    if (favCards.length !== 1 || favCards[0] !== favId) fail("/favorites does not list exactly the saved listing: " + favCards.join(","));
+    await m.$eval("[data-card] [data-favorite]", (el) => el.click());
+    await m.waitForSelector("[data-favorites-empty]", { timeout: 5000 });
+    ok("favourites: heart saves to localStorage, header counts it, /favorites lists and removes it");
+
+    // Card "Связаться" opens the request form without leaving the catalog
+    await m.goto(base + "/", { waitUntil: "networkidle2" });
+    await m.$eval("[data-card] [data-card-contact]", (el) => el.click());
+    await m.waitForSelector("[data-modal-open] form", { timeout: 5000 });
+    if (new URL(m.url()).pathname !== "/") fail("card contact button left the catalog");
+    await m.keyboard.press("Escape");
+    await wait(200);
+    ok("card contact button opens the request form in place");
+
+    // Viewer "Оставить заявку": the form opens over the photos, Esc closes only the form, the photos stay
+    await m.$eval("[data-card] [data-card-expand]", (el) => el.click());
+    await m.waitForSelector("[data-lightbox] [data-lightbox-request]", { timeout: 8000 });
+    await m.$eval("[data-lightbox] [data-lightbox-request]", (el) => el.click());
+    await m.waitForSelector("[data-modal-open] form", { timeout: 5000 });
+    // wait for the phone sheet to finish sliding up before probing what is on top
+    await m.waitForFunction(() => { const d = document.querySelector("[data-modal-open] [role=dialog]"); return d && getComputedStyle(d).transform === "none" && d.getBoundingClientRect().bottom <= innerHeight + 1; }, { timeout: 5000 });
+    await wait(150);
+    const onTop = await m.evaluate(() => { const r = document.querySelector("[data-modal-open] [role=dialog]").getBoundingClientRect(); const el = document.elementFromPoint(r.left + r.width / 2, r.top + 20); return Boolean(el?.closest("[data-modal-open]")); });
+    if (!onTop) fail("request form opened under the photo viewer");
+    await m.keyboard.press("Escape");
+    await wait(250);
+    const layers = await m.evaluate(() => ({ modal: !!document.querySelector("[data-modal-open]"), viewer: !!document.querySelector("[data-lightbox]") }));
+    if (layers.modal || !layers.viewer) fail("Esc in the form should close the form only: " + JSON.stringify(layers));
+    await m.keyboard.press("Escape");
+    await wait(250);
+    ok("viewer: request form opens on top of the photos, closing it keeps the photos open");
+
+    await m.goto(base + "/", { waitUntil: "networkidle2" });
+    await wait(300);
 
     // No hover on a phone: the photo arrows are always visible, and a tap on one turns the photo
     const arrow = await m.$eval("[data-card] [data-card-next]", (el) => {

@@ -6,7 +6,9 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import type { CardData } from "@/lib/catalog/view";
 import { CARD_SIZES_GRID, CARD_SIZES_LIST, CARD_WIDTHS, photoSrcSet, photoUrl } from "@/lib/images";
-import { AreaIcon, BathIcon, BedIcon, Camera, ChevronLeft, ChevronRight, Expand, MapPin } from "@/components/ui/icons";
+import { AreaIcon, BathIcon, BedIcon, Camera, ChatIcon, ChevronLeft, ChevronRight, Expand, MapPin } from "@/components/ui/icons";
+import { FavoriteButton } from "./FavoriteButton";
+import { RequestButton } from "@/components/layout/ActionButtons";
 import { cn } from "@/lib/cn";
 import { rememberCatalogOrigin } from "./origin";
 
@@ -52,6 +54,10 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
   const swipe = useRef<{ x: number; y: number; axis: "x" | "y" | null; inside: boolean } | null>(null);
   const swiped = useRef(false);
   const near = useNearViewport(root);
+  const [engaged, setEngaged] = useState(false);
+  useEffect(() => {
+    if (index > 0) setEngaged(true);
+  }, [index]);
   const photos = card.photos;
   const count = photos.length;
   const href = `/property/${card.id}`;
@@ -71,7 +77,9 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
     if (count < 2 || e.touches.length !== 1) return;
     const p = e.touches[0];
     const r = gallery.current?.getBoundingClientRect();
-    const inside = Boolean(r && p.clientX >= r.left && p.clientX <= r.right && p.clientY >= r.top && p.clientY <= r.bottom);
+    // touches in a form or the viewer opened from this card reach it through the React tree (portals): ignore them
+    const own = Boolean(gallery.current?.contains(e.target as Node));
+    const inside = own && Boolean(r && p.clientX >= r.left && p.clientX <= r.right && p.clientY >= r.top && p.clientY <= r.bottom);
     swipe.current = { x: p.clientX, y: p.clientY, axis: null, inside };
     swiped.current = false;
   }
@@ -104,7 +112,15 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
   }
 
   const sizes = isList ? CARD_SIZES_LIST : S ? "(min-width: 1280px) 400px, (min-width: 1024px) 31vw, 48vw" : CARD_SIZES_GRID;
-  const mounted = (i: number) => i === index || (near && (i === (index + 1) % count || i === (index - 1 + count) % count));
+  // Photos ahead are fetched before they are needed: on screen, the next two and the previous one;
+  // once the visitor starts turning photos (or points at the card), two more ahead.
+  const ahead = engaged ? 4 : 2;
+  const mounted = (i: number) => {
+    if (i === index) return true;
+    if (!near) return false;
+    const fwd = (i - index + count) % count;
+    return fwd <= ahead || fwd === count - 1;
+  };
   const shownDots = Math.min(count, 5);
   const dotStart = Math.min(Math.max(0, index - 2), Math.max(0, count - shownDots));
 
@@ -116,11 +132,15 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
         isList && "md:flex-row md:gap-2",
         S && "max-sm:rounded-[1.1rem] max-sm:p-1.5",
       )}
-      onTouchStart={onTouchStart}
+      onPointerEnter={() => setEngaged(true)}
+      onTouchStart={(e) => {
+        setEngaged(true);
+        onTouchStart(e);
+      }}
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
       onClickCapture={(e) => {
-        if (swiped.current) {
+        if (swiped.current && root.current?.contains(e.target as Node)) {
           e.preventDefault();
           e.stopPropagation();
           swiped.current = false;
@@ -147,7 +167,7 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
                     alt={i === 0 ? card.title : ""}
                     width={640}
                     height={480}
-                    loading={priority && i === 0 ? "eager" : "lazy"}
+                    loading={i === 0 ? (priority ? "eager" : "lazy") : "eager"}
                     fetchPriority={priority && i === 0 ? "high" : "auto"}
                     decoding="async"
                     draggable={false}
@@ -195,6 +215,10 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
           </>
         )}
 
+        <FavoriteButton
+          id={card.id}
+          className={cn("absolute top-3 right-3 z-20 size-9 bg-black/45 text-white hover:bg-black/70", S && "max-sm:top-2 max-sm:right-2 max-sm:size-7 max-sm:[&_svg]:size-3.5")}
+        />
         {count > 0 && (
           <>
             <button
@@ -208,7 +232,7 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
               onFocus={() => void loadLightbox()}
               aria-label={t("expand")}
               title={t("expand")}
-              className={cn("absolute top-3 right-3 z-20 grid size-9 place-items-center rounded-full bg-black/45 text-white transition-colors hover:bg-[#11693d]", S && "max-sm:hidden")}
+              className={cn("absolute top-14 right-3 z-20 grid size-9 place-items-center rounded-full bg-black/45 text-white transition-colors hover:bg-[#11693d]", S && "max-sm:top-auto max-sm:bottom-2 max-sm:right-2 max-sm:size-7 max-sm:[&_svg]:size-3.5")}
               data-card-expand
             >
               <Expand size={17} />
@@ -273,10 +297,32 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
           )}
         </ul>
 
+        <RequestButton
+          context="property"
+          pageURL={href}
+          ariaLabel={t("contact")}
+          className={cn(
+            "relative z-20 mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-full border border-[#11693d]/40 text-sm font-semibold text-[#11693d] transition-colors hover:bg-[#11693d] hover:text-white dark:border-[#22c55e]/35 dark:text-[#4ade80] dark:hover:bg-[#16a34a] dark:hover:text-white",
+            isList && "md:w-auto md:self-start md:px-5",
+            S && "max-sm:mt-2 max-sm:h-8 max-sm:text-xs",
+          )}
+          data-card-contact
+        >
+          <ChatIcon size={16} className={cn(S && "max-sm:size-3.5")} /> {t("contact")}
+        </RequestButton>
+
         {isList && card.excerpt && <p className="mt-3 hidden text-sm leading-relaxed text-[#33413e] md:line-clamp-3 dark:text-[#b8c4c1]">{card.excerpt}</p>}
       </div>
 
-      {viewer !== null && <Lightbox photos={photos} start={viewer} title={card.title} onClose={() => setViewer(null)} />}
+      {viewer !== null && (
+        <Lightbox
+          photos={photos}
+          start={viewer}
+          title={card.title}
+          onClose={() => setViewer(null)}
+          action={<RequestButton context="property" pageURL={href} className="btn btn-primary" label={t("request")} onDone={() => setViewer(null)} data-lightbox-request />}
+        />
+      )}
     </article>
   );
 }
