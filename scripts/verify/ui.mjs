@@ -121,6 +121,29 @@ await withServer(async (base) => {
     if (new URL(page.url()).pathname !== "/") fail("viewer changed the page: " + page.url());
     ok("expand opens a fullscreen viewer on the catalog (opaque, above header), arrows + Esc work");
 
+    // Mouse drag on the photo turns it (desktop "swipe"), does not open the listing
+    {
+      const g2 = await page.$("[data-card] [data-card-gallery]");
+      const b = await g2.boundingBox();
+      const t0 = await g2.evaluate((el) => el.querySelector(":scope > div").style.transform);
+      const y2 = b.y + b.height / 2;
+      await page.mouse.move(b.x + b.width * 0.65, y2);
+      await page.mouse.down();
+      for (let k = 1; k <= 10; k++) await page.mouse.move(b.x + b.width * 0.65 - k * 14, y2);
+      await page.mouse.up();
+      await wait(500);
+      const t1 = await g2.evaluate((el) => el.querySelector(":scope > div").style.transform);
+      if (t1 === t0) fail("mouse drag did not turn the card photo: " + t1);
+      if (new URL(page.url()).pathname !== "/") fail("mouse drag opened the listing");
+      // trackpad: horizontal wheel turns one photo
+      await page.mouse.move(b.x + b.width / 2, y2);
+      await page.mouse.wheel({ deltaX: 120 });
+      await wait(500);
+      const t2 = await g2.evaluate((el) => el.querySelector(":scope > div").style.transform);
+      if (t2 === t1) fail("trackpad swipe (horizontal wheel) did not turn the card photo");
+      ok("desktop: mouse drag and trackpad swipe turn card photos without opening the listing");
+    }
+
     // Filters update URL and results
     await page.evaluate(() => [...document.querySelectorAll('.md\\:block [role="radio"]')].find((b) => /Аренда/.test(b.textContent)).click());
     await waitUrl(page, (u) => u.searchParams.get("sellOrRent") === "Rent", "deal filter");
@@ -246,14 +269,55 @@ await withServer(async (base) => {
     const cdp = await m.createCDPSession();
     const y = gb.y + gb.height / 2;
     const tp = (x) => [{ x, y, id: 1 }];
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: tp(gb.x + gb.width - 40) });
-    for (let k = 1; k <= 8; k++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: tp(gb.x + gb.width - 40 - k * 25) });
+    const x0 = gb.x + gb.width * 0.62; // middle of the photo, under the card's link overlay, away from the arrows
+    const hitLink = await m.evaluate((x, y) => Boolean(document.elementFromPoint(x, y)?.closest("a")), x0, y);
+    if (!hitLink) fail("swipe test should start on the card link overlay (middle of the photo)");
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: tp(x0) });
+    for (let k = 1; k <= 8; k++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: tp(x0 - k * 20) });
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     await wait(500);
     const t = await m.$eval("[data-card] [data-card-gallery] > div", (el) => el.style.transform);
     if (!/-100%/.test(t)) fail("swipe did not change the card photo: " + t);
     if (new URL(m.url()).pathname !== "/") fail("swipe opened the listing");
-    ok("phone: card photos swipe without opening the listing");
+    ok("phone: card photos swipe from the middle of the photo without opening the listing");
+
+    // A card further down (hydrated lazily): the swipe itself is the first touch it gets
+    {
+      const far = (await m.$$("[data-card] [data-card-gallery]"))[7];
+      await far.evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await wait(250);
+      const fb = await far.boundingBox();
+      const fy = fb.y + fb.height / 2, fx = fb.x + fb.width * 0.62;
+      const ft = (x) => [{ x, y: fy, id: 2 }];
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: ft(fx) });
+      for (let k = 1; k <= 8; k++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: ft(fx - k * 20) });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await wait(500);
+      const ftr = await far.evaluate((el) => el.querySelector(":scope > div").style.transform);
+      if (!/-100%/.test(ftr)) fail("swipe on a card further down did not turn the photo: " + ftr);
+      if (new URL(m.url()).pathname !== "/") fail("swipe on a card further down opened the listing");
+      ok("phone: swipe works on a card further down as its first touch");
+    }
+
+    // Phone: price chips are on the screen (no sheet); one tap filters, a second tap clears
+    {
+      await m.goto(base + "/?sellOrRent=Sell", { waitUntil: "networkidle2" });
+      await wait(300);
+      const chips = await m.$$("[data-price-chips] button");
+      if (chips.length < 4) fail("phone: price chips missing on the catalog screen");
+      const vis = await chips[1].evaluate((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.top > 0 && r.top < innerHeight * 1.2; });
+      if (!vis) fail("phone: price chips not visible near the top of the catalog");
+      await chips[1].tap();
+      await m.waitForFunction(() => new URL(location.href).searchParams.has("maxPrice"), { timeout: 8000 });
+      await wait(400);
+      const prices = await m.$$eval("[data-card] [data-card-price]", (els) => els.map((e) => Number(e.textContent.replace(/[^0-9]/g, ""))));
+      const u = new URL(m.url());
+      const lo = Number(u.searchParams.get("minPrice") || 0), hi = Number(u.searchParams.get("maxPrice"));
+      if (!prices.length || prices.some((p) => p < lo || p > hi)) fail("phone: price chip results out of range " + lo + "-" + hi + ": " + prices.slice(0, 6).join(","));
+      await (await m.$$("[data-price-chips] button"))[1].tap();
+      await m.waitForFunction(() => !new URL(location.href).searchParams.has("maxPrice"), { timeout: 8000 });
+      ok("phone: price chips on screen filter in one tap (" + lo + "-" + hi + ", " + prices.length + " cards) and clear on a second tap");
+    }
 
     // Small cards: heart, expand and arrows are all there and never overlap each other
     await m.goto(base + "/?view=small", { waitUntil: "networkidle2" });

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   AREA_PRESETS,
   EMPTY_FILTERS,
@@ -25,7 +25,7 @@ import { scrollToResults, useCatalog } from "./CatalogProvider";
 import { Listbox } from "./Listbox";
 import { RangeField } from "./RangeField";
 import { RangePopover } from "./RangePopover";
-import { roomLabel } from "./labels";
+import { rangeLabel, roomLabel } from "./labels";
 
 type Opt = { value: string; label: string };
 
@@ -66,6 +66,9 @@ export function CatalogFilters({ index, cities, types }: Props) {
     { value: "", label: t("all") },
     ...cities.map((c) => ({ ...c, count: counts.city[c.value] ?? 0 })).filter((c) => c.count > 0 || c.value === filters.city),
   ];
+  const locale = useLocale();
+  const pricePresets = PRICE_PRESETS[filters.deal ?? "any"];
+  const priceOn = (r: { min?: number; max?: number }) => (r.min ?? 0) === (filters.minPrice ?? 0) && (r.max ?? 0) === (filters.maxPrice ?? 0);
   const typeOptions = [{ value: "", label: t("all") }, ...types.map((c) => ({ ...c, count: counts.type[c.value] ?? 0 }))];
 
   return (
@@ -155,6 +158,23 @@ export function CatalogFilters({ index, cities, types }: Props) {
               {dealLabel(d)}
             </button>
           ))}
+        </div>
+        {/* Price right on the screen: one tap applies a range, a second tap clears it */}
+        <div className="no-scrollbar -mx-3 mt-3 flex gap-2 overflow-x-auto px-3" role="group" aria-label={t("price")} data-price-chips>
+          {pricePresets.map((r) => {
+            const on = priceOn(r);
+            return (
+              <button
+                key={`${r.min ?? 0}-${r.max ?? 0}`}
+                type="button"
+                className="chip shrink-0 whitespace-nowrap"
+                aria-pressed={on}
+                onClick={() => apply({ ...filters, minPrice: on ? undefined : r.min, maxPrice: on ? undefined : r.max })}
+              >
+                {rangeLabel(r, locale, t, "price")}
+              </button>
+            );
+          })}
         </div>
         <div className="mt-3 flex gap-2">
           <button type="button" className="btn btn-primary flex-1" onClick={() => setSheet(true)} data-open-filters>

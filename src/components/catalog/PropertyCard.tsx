@@ -77,8 +77,9 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
     if (count < 2 || e.touches.length !== 1) return;
     const p = e.touches[0];
     const r = gallery.current?.getBoundingClientRect();
-    // touches in a form or the viewer opened from this card reach it through the React tree (portals): ignore them
-    const own = Boolean(gallery.current?.contains(e.target as Node));
+    // touches in a form or the viewer opened from this card reach it through the React tree (portals): ignore them.
+    // The card's link overlay lies over the photo, so the target is usually that link: judge by position.
+    const own = Boolean(root.current?.contains(e.target as Node));
     const inside = own && Boolean(r && p.clientX >= r.left && p.clientX <= r.right && p.clientY >= r.top && p.clientY <= r.bottom);
     swipe.current = { x: p.clientX, y: p.clientY, axis: null, inside };
     swiped.current = false;
@@ -111,6 +112,59 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
     }
   }
 
+  // Mouse / pen drag on the photo (touch has its own handlers above)
+  const mouse = useRef<{ x: number; y: number; id: number; axis: "x" | "y" | null } | null>(null);
+  function insidePhoto(x: number, y: number) {
+    const r = gallery.current?.getBoundingClientRect();
+    return Boolean(r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom);
+  }
+  function onPointerDown(e: React.PointerEvent) {
+    if (e.pointerType === "touch" || e.button !== 0 || count < 2) return;
+    if (!root.current?.contains(e.target as Node) || !insidePhoto(e.clientX, e.clientY)) return;
+    if ((e.target as HTMLElement).closest("button")) return; // arrows, heart, expand
+    mouse.current = { x: e.clientX, y: e.clientY, id: e.pointerId, axis: null };
+    swiped.current = false;
+  }
+  function onPointerMove(e: React.PointerEvent) {
+    const s = mouse.current;
+    if (!s || s.id !== e.pointerId) return;
+    const dx = e.clientX - s.x;
+    const dy = e.clientY - s.y;
+    if (!s.axis && Math.hypot(dx, dy) > 6) {
+      s.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+      if (s.axis === "x") root.current?.setPointerCapture(e.pointerId);
+    }
+    if (s.axis === "x") {
+      const w = gallery.current?.clientWidth ?? 300;
+      setDrag(Math.max(-w, Math.min(w, dx)));
+    }
+  }
+  function onPointerUp(e: React.PointerEvent) {
+    const s = mouse.current;
+    mouse.current = null;
+    if (!s || s.id !== e.pointerId) return;
+    setDrag(0);
+    if (s.axis !== "x") return;
+    const dx = e.clientX - s.x;
+    // any horizontal drag is a gesture, not a click on the listing
+    swiped.current = true;
+    if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
+  }
+  // Trackpad two-finger swipe (horizontal wheel): one photo per gesture
+  const wheel = useRef({ sum: 0, until: 0 });
+  function onWheel(e: React.WheelEvent) {
+    if (count < 2 || Math.abs(e.deltaX) <= Math.abs(e.deltaY) || !insidePhoto(e.clientX, e.clientY)) return;
+    const w = wheel.current;
+    const now = Date.now();
+    if (now < w.until) return;
+    w.sum += e.deltaX;
+    if (Math.abs(w.sum) > 40) {
+      go(w.sum > 0 ? 1 : -1);
+      w.sum = 0;
+      w.until = now + 450;
+    }
+  }
+
   const sizes = isList ? CARD_SIZES_LIST : S ? "(min-width: 1280px) 400px, (min-width: 1024px) 31vw, 48vw" : CARD_SIZES_GRID;
   // Photos ahead are fetched before they are needed: on screen, the next two and the previous one;
   // once the visitor starts turning photos (or points at the card), two more ahead.
@@ -139,6 +193,18 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
       }}
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
+      onWheel={onWheel}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={() => {
+        mouse.current = null;
+        setDrag(0);
+      }}
+      onDragStart={(e) => {
+        // the browser's own image/link drag would steal the swipe
+        if (insidePhoto(e.clientX, e.clientY)) e.preventDefault();
+      }}
       onClickCapture={(e) => {
         if (swiped.current && root.current?.contains(e.target as Node)) {
           e.preventDefault();
@@ -150,7 +216,7 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
       data-card-id={card.id}
     >
       {/* Photo strip */}
-      <div ref={gallery} className={cn("relative aspect-[4/3] shrink-0 overflow-hidden overflow-clip rounded-[1.1rem] bg-[#dfe6e3] dark:bg-[#1b1f21]", isList && "md:aspect-auto md:min-h-64 md:w-[38%]", S && "max-sm:rounded-[0.8rem]")} onScroll={pinScroll} data-card-gallery>
+      <div ref={gallery} className={cn("relative aspect-[4/3] shrink-0 overflow-hidden overflow-clip rounded-[1.1rem] bg-[#dfe6e3] dark:bg-[#1b1f21]", isList && "md:aspect-auto md:min-h-64 md:w-[38%]", S && "max-sm:rounded-[0.8rem]", count > 1 && "overscroll-x-none")} onScroll={pinScroll} data-card-gallery>
         {count ? (
           <div
             className={cn("absolute inset-0 flex", !drag && "transition-transform duration-300 ease-out")}
