@@ -210,5 +210,15 @@
         "text": "If you have any questions or suggestions regarding our Privacy Policy, please contact us at: cactusbusines@gmail.com"
       }
     ]
+  },
+  "questions": {
+    "available": "Is it still available?",
+    "price": "Is the price current?",
+    "documents": "Are the documents in order?",
+    "viewing": "When can I view it?",
+    "bargain": "Is the price negotiable?",
+    "pick": "Help me find a home",
+    "documentsBuy": "What documents do I need?",
+    "sellMine": "I want to sell or rent out"
   }
 }

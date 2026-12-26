@@ -54,7 +54,7 @@ export function MenuDrawer() {
       {mounted &&
         open &&
         createPortal(
-          <div className="fixed inset-0 z-[110]" role="dialog" aria-modal="true" aria-label={t("menu")}>
+          <div className="fixed inset-0 z-[110]" role="dialog" aria-modal="true" aria-label={t("menu")} data-place="menu">
             <div className="absolute inset-0 animate-fade-in bg-black/60" onClick={() => setOpen(false)} aria-hidden="true" />
             <div
               className="absolute inset-y-0 right-0 flex w-[min(340px,88vw)] max-w-full animate-drawer-in flex-col bg-white text-[#0b1215] shadow-2xl dark:bg-[#000000] dark:text-[#e6ecea]"

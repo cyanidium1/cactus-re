@@ -21,6 +21,7 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "server-only": "^0.0.1",
+    "sharp": "^0.35.6",
     "tailwind-merge": "^3.3.0",
     "xmlbuilder2": "3.1.1"
   },
@@ -32,7 +33,6 @@
     "chrome-launcher": "^1.2.3",
     "lighthouse": "^13.8.0",
     "puppeteer-core": "^26.2.0",
-    "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.0"
   }

@@ -1,7 +1,7 @@
 // Link previews (Telegram / WhatsApp / Facebook read Open Graph): every page type in both languages has
 // og:title, og:description, og:url, og:site_name, twitter:card and an og:image at an absolute URL that
 // answers 200 with image/jpeg or image/png and is at least 600 px wide. Property previews use that listing's
-// own title, a description with its price, and its own photo.
+// own title, a description with its price, and its own drawn card (its photo + type, city, price: /og/property/...).
 import { withServer, fail, get } from "./serve.mjs";
 import { groq } from "./sanity.mjs";
 
@@ -40,7 +40,8 @@ await withServer(async (base) => {
     if (!/^https:\/\//.test(m["og:image"])) fail(`${path}: og:image not absolute: ${m["og:image"]}`);
     if (wantTitle && m["og:title"].trim() !== tidy(wantTitle.trim())) fail(`${path}: og:title "${m["og:title"]}" is not the listing title "${wantTitle}"`);
     if (wantTitle && !m["og:description"].includes(priceText(locale))) fail(`${path}: og:description has no price ${priceText(locale)}: ${m["og:description"]}`);
-    if (wantTitle && !m["og:image"].startsWith("https://cdn.sanity.io/")) fail(`${path}: listing preview does not use the listing photo: ${m["og:image"]}`);
+    const wantImg = wantTitle ? `${SITE}/og/property/${locale}/${p._id}.jpg?v=` : `${SITE}/og/site/${locale}.jpg?v=`;
+    if (!m["og:image"].startsWith(wantImg)) fail(`${path}: og:image is ${m["og:image"]}, expected ${wantImg}…`);
     if (locale === "en" && /[А-Яа-яЁё]/.test(m["og:title"] + m["og:description"]) && !wantTitle) fail(`${path}: Cyrillic in English preview`);
     // The image must load as JPEG/PNG. Site files are not deployed yet, so fetch those from the local build.
     const imgUrl = m["og:image"].startsWith(SITE) ? base + m["og:image"].slice(SITE.length) : m["og:image"];
@@ -57,8 +58,15 @@ await withServer(async (base) => {
       if (mk >= 0xc0 && mk <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(mk)) { width = buf.readUInt16BE(i + 7); break; }
       i += 2 + buf.readUInt16BE(i + 2);
     }
+    // WhatsApp drops pictures over ~300-600 KB
+    if (buf.length > 400_000) fail(`${path}: og:image is ${Math.round(buf.length / 1024)} KB`);
+    if (width !== 1200) fail(`${path}: og:image is ${width}px wide, not 1200`);
     if (width < 600) fail(`${path}: og:image only ${width}px wide`);
-    lines.push(`ok ${path}: "${m["og:title"].slice(0, 50)}" | ${m["og:description"].slice(0, 60)}… | image ${type} ${width}px`);
+    lines.push(`ok ${path}: "${m["og:title"].slice(0, 50)}" | ${m["og:description"].slice(0, 60)}… | image ${type} ${width}px ${Math.round(buf.length / 1024)} KB`);
+  }
+  for (const bad of ["/og/property/ru/does-not-exist.jpg", "/og/property/de/x.jpg", "/og/site/fr.jpg"]) {
+    const r = await get(base + bad);
+    if (r.status !== 404) fail(`${bad}: HTTP ${r.status}, expected 404`);
   }
   console.log(lines.join("\n"));
   console.log("SHARE_PREVIEW_OK");

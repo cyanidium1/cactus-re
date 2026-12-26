@@ -128,7 +128,8 @@ export function PropertyGallery({ photos, title }: { photos: Photo[]; title: str
           start={open}
           title={title}
           onClose={() => setOpen(null)}
-          action={<RequestButton context="property" className="btn btn-primary" label={t("btnSubmitReq")} onDone={() => setOpen(null)} data-lightbox-request />}
+          chat={{ about: title }}
+          action={<RequestButton context="property" about={title} className="btn btn-primary" label={t("btnSubmitReq")} onDone={() => setOpen(null)} data-lightbox-request />}
         />
       )}
     </div>

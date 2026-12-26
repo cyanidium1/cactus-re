@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   // Listing photos are plain <img> with Sanity CDN srcsets (see src/lib/sanity/image.ts),
   // so nothing goes through Vercel's image optimiser and its quota.
   images: { unoptimized: true },
+  // Fonts and the beach photo the link preview images are drawn with (src/lib/og/card.tsx reads them from disk)
+  outputFileTracingIncludes: { "/og/**": ["./src/assets/og/**"] },
   async redirects() {
     return [
       // The old /services page was an unfinished stub ("serv").

@@ -2,7 +2,7 @@
 // every card opens its own listing (click and tap), pagination works, the phone contact bar fits and works,
 // the menu X sits where the burger was.
 import puppeteer from "puppeteer-core";
-import { withServer, fail } from "./serve.mjs";
+import { withServer, fail, LIVE_FLAGS } from "./serve.mjs";
 import { groq } from "./sanity.mjs";
 
 const CHROME = process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe";
@@ -81,7 +81,7 @@ async function pointers(page, label) {
 }
 
 await withServer(async (base) => {
-  const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ["--no-first-run", "--lang=ru-RU"] });
+  const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ["--no-first-run", "--lang=ru-RU", ...LIVE_FLAGS] });
   try {
     let page = await fresh(browser);
 
@@ -234,7 +234,7 @@ await withServer(async (base) => {
         const inner = el.firstElementChild;
         const ib = inner.getBoundingClientRect();
         const cs = getComputedStyle(inner);
-        const kids = [...inner.children].map((k) => { const b = k.getBoundingClientRect(); return { l: b.left, r: b.right, h: b.height, t: (k.textContent || "").trim() }; });
+        const kids = [...inner.children].flatMap((k) => (k.matches("[data-messengers]") ? [...k.children] : [k])).map((k) => { const b = k.getBoundingClientRect(); return { l: b.left, r: b.right, h: b.height, t: (k.textContent || "").trim() }; });
         return { visible: el.getBoundingClientRect().bottom <= innerHeight + 1, inL: ib.left + parseFloat(cs.paddingLeft), inR: ib.right - parseFloat(cs.paddingRight), kids, overflow: inner.scrollWidth > inner.clientWidth + 1 };
       });
       if (!bar.visible) fail(`@${w} sticky bar is off screen`);
@@ -245,9 +245,9 @@ await withServer(async (base) => {
       const btns = bar.kids.slice(1);
       if (btns.length !== 3 || btns.some((b) => b.h < 44)) fail(`@${w} sticky bar needs WhatsApp, Telegram and Связаться, each >= 44px: ${JSON.stringify(btns)}`);
       if (btns[2].t !== "Связаться") fail(`@${w} sticky bar button says "${btns[2].t}", not "Связаться"`);
-      const wa = await m.$eval("[data-sticky-whatsapp]", (a) => a.href);
+      const wa = await m.$eval("[data-sticky-bar] [data-messenger=whatsapp]", (a) => a.href);
       if (!/whatsapp|wa\.me/.test(wa) || !decodeURIComponent(wa).includes(`/property/${priciest._id}`)) fail(`@${w} WhatsApp link does not carry the listing: ${wa}`);
-      const tg = await m.$eval("[data-sticky-telegram]", (a) => a.href);
+      const tg = await m.$eval("[data-sticky-bar] [data-messenger=telegram]", (a) => a.href);
       if (!/^https:\/\/t\.me\//.test(tg)) fail(`@${w} Telegram link: ${tg}`);
       await m.tap("[data-sticky-bar] .btn-primary");
       await until(m, async () => m.evaluate(() => !!document.querySelector('[role=dialog] input[type="tel"], [role=dialog] input[name="phone"]')), `@${w} request button did not open the form`);
@@ -288,6 +288,14 @@ await withServer(async (base) => {
       await until(m, async () => m.evaluate(() => { const [a, b] = document.querySelectorAll("[data-card]"); return a && b && Math.abs(a.getBoundingClientRect().top - b.getBoundingClientRect().top) < 2; }), `@${w} small view does not put two cards in a row`);
       const sw = await m.evaluate(() => document.documentElement.scrollWidth);
       if (sw > w) fail(`@${w} small view scrolls sideways (${sw})`);
+      const tight = await m.$$eval("[data-card]", (l) => l.slice(0, 6).flatMap((c) => {
+        const box = c.getBoundingClientRect(), b = c.querySelector("[data-card-contact]");
+        const bad = [b, ...c.querySelectorAll("[data-messenger]")].filter((e) => { const r = e.getBoundingClientRect(); return r.right > box.right || r.left < box.left || r.height < 32; });
+        return [...bad.map((e) => e.outerHTML.slice(0, 80)), ...(b.scrollWidth > b.clientWidth + 1 || b.getClientRects().length > 1 ? ["contact label is cut: " + b.clientWidth + "/" + b.scrollWidth] : [])];
+      }));
+      if (tight.length) fail(`@${w} small card contact row: ${tight.join(" | ")}`);
+      await m.$eval("[data-card] [data-messengers]", (e) => e.scrollIntoView({ block: "center" }));
+      await m.screenshot({ path: `.unlazy/cactus/shots/small-${w}.png` });
       await m.close();
     }
     for (const w of [768, 944]) {

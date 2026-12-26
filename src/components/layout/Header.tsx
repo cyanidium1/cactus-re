@@ -13,6 +13,7 @@ export async function Header() {
   return (
     <header
       className="pointer-events-none sticky top-0 z-50 pb-2"
+      data-place="header"
       style={{ paddingTop: "calc(env(safe-area-inset-top) + 0.5rem)" }}
     >
       {/* Floating glass bar: no strip around it, the page scrolls under a translucent dark pill.

@@ -1,17 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-
-const GA_ID = "G-0P0PSTJXSX";
-const YM_ID = 103482760;
-
-declare global {
-  interface Window {
-    dataLayer: unknown[];
-    gtag?: (...args: unknown[]) => void;
-    ym?: ((...args: unknown[]) => void) & { a?: unknown[]; l?: number };
-  }
-}
+import { flushTracked, GA_ID, trackContactLink, YM_ID } from "@/lib/analytics";
 
 function start() {
   // Google Analytics (same property as the old site)
@@ -38,6 +28,7 @@ function start() {
   tag.src = `https://mc.yandex.ru/metrika/tag.js?id=${YM_ID}`;
   document.head.appendChild(tag);
   window.ym(YM_ID, "init", { ssr: true, webvisor: true, clickmap: true, ecommerce: "dataLayer", accurateTrackBounce: true, trackLinks: true });
+  flushTracked();
 }
 
 /**
@@ -45,6 +36,15 @@ function start() {
  * so ~0.5 s of their script work no longer delays the first interaction on phones.
  */
 export function Analytics() {
+  // One listener for every WhatsApp / Telegram / phone / email link on the site, today's and future ones
+  useEffect(() => {
+    window.addEventListener("click", trackContactLink, true);
+    window.addEventListener("auxclick", trackContactLink, true);
+    return () => {
+      window.removeEventListener("click", trackContactLink, true);
+      window.removeEventListener("auxclick", trackContactLink, true);
+    };
+  }, []);
   useEffect(() => {
     let done = false;
     const events = ["pointerdown", "keydown", "scroll", "touchstart", "mousemove"] as const;

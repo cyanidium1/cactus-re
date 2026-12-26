@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { RequestButton } from "@/components/layout/ActionButtons";
-import { TelegramIcon, WhatsAppIcon } from "@/components/ui/icons";
+import { Messengers } from "@/components/layout/Messengers";
 
 /**
  * Phone-only bottom bar on a listing (Domlivo layout): price and deal on the left, WhatsApp and
@@ -13,15 +13,16 @@ export function MobileStickyBar({
   suffix,
   deal,
   label,
-  whatsappHref,
-  telegramHref,
+  about,
+  chatText,
 }: {
   price: string;
   suffix?: string;
   deal?: string;
   label: string;
-  whatsappHref: string;
-  telegramHref: string;
+  /** listing title, for the chat links inside the request form */
+  about: string;
+  chatText: string;
 }) {
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 1023px)");
@@ -34,13 +35,12 @@ export function MobileStickyBar({
     };
   }, []);
 
-  const icon =
-    "grid size-11 shrink-0 place-items-center rounded-xl border border-black/10 text-[#11693d] transition-colors hover:border-[#16a34a] dark:border-white/15 dark:text-[#4ade80]";
   return (
     <div
       className="fixed inset-x-0 bottom-0 z-40 border-t border-black/5 bg-white lg:hidden dark:border-white/10 dark:bg-[#000000]"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       data-sticky-bar
+      data-place="listing_bar"
     >
       <div className="container-x flex h-[4.5rem] items-center gap-2">
         <div className="mr-auto min-w-0">
@@ -50,13 +50,8 @@ export function MobileStickyBar({
           </p>
           {deal && <p className="mt-0.5 truncate text-xs text-[#5b6b68] dark:text-[#93a3a0]">{deal}</p>}
         </div>
-        <a href={whatsappHref} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" className={icon} data-sticky-whatsapp>
-          <WhatsAppIcon size={20} />
-        </a>
-        <a href={telegramHref} target="_blank" rel="noopener noreferrer" aria-label="Telegram" className={icon} data-sticky-telegram>
-          <TelegramIcon size={20} />
-        </a>
-        <RequestButton context="property" className="btn btn-primary shrink-0 px-4 text-[15px]" label={label} />
+        <Messengers text={chatText} variant="icons" iconClassName="size-11 rounded-xl" />
+        <RequestButton context="property" about={about} className="btn btn-primary shrink-0 px-4 text-[15px]" label={label} />
       </div>
     </div>
   );

@@ -6,8 +6,8 @@ import { FavoriteButton } from "@/components/catalog/FavoriteButton";
 import { pick, propertyPhotos, roomsLabel, toCard, type Locale } from "@/lib/catalog/view";
 import { getLabels } from "@/lib/catalog/labels";
 import { capitalize, clean, excerpt, formatArea, formatPrice, formatPricePerM2, tidyTitle } from "@/lib/format";
-import { ogPhotoUrl, photoUrl } from "@/lib/images";
-import { social, localePath } from "@/lib/seo";
+import { photoUrl } from "@/lib/images";
+import { ogListing, social, localePath } from "@/lib/seo";
 import { CONTACTS, SITE_URL } from "@/lib/contacts";
 import { PropertyGallery } from "@/components/property/PropertyGallery";
 import { YouTube } from "@/components/property/YouTube";
@@ -16,6 +16,7 @@ import { MobileStickyBar } from "@/components/property/MobileStickyBar";
 import { Breadcrumbs } from "@/components/property/Breadcrumbs";
 import { RequestButton, ContactButton } from "@/components/layout/ActionButtons";
 import { Socials } from "@/components/layout/Socials";
+import { Messengers } from "@/components/layout/Messengers";
 import { PropertyCard } from "@/components/catalog/PropertyCard";
 import { AreaIcon, BathIcon, BedIcon, MapPin } from "@/components/ui/icons";
 import { resolveLocale } from "@/i18n/locale";
@@ -52,7 +53,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title,
       description,
       path: localePath(locale, `/property/${id}`),
-      image: photo ? { url: ogPhotoUrl(photo), width: 1200, height: 630, type: "image/jpeg", alt: title } : null,
+      image: { ...ogListing(locale, p._id, [p.type, p.city, p.deal, p.price, p.areaActual, p.roomsRussian, p.roomsEnglish, photo?.id]), alt: title },
     }),
   };
 }
@@ -134,7 +135,7 @@ export default async function PropertyPage({ params }: Props) {
   ].filter((x): x is NonNullable<typeof x> => x !== null);
   const dealLabel = p.deal ? (isRent ? t("rent") : t("sell")) : undefined;
   // WhatsApp opens with the listing already in the message: its title and link, nothing else.
-  const whatsappHref = `${CONTACTS.whatsapp}&text=${encodeURIComponent(`${title}\n${pageUrl}`)}`;
+  const chatText = `${title}\n${pageUrl}`;
   const breadcrumbLd = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -240,7 +241,7 @@ export default async function PropertyPage({ params }: Props) {
           </div>
 
           <aside className="min-w-0 lg:sticky lg:top-24 lg:col-span-4">
-            <div className="tile mb-4 hidden p-5 lg:block" data-aside-price>
+            <div className="tile mb-4 hidden p-5 lg:block" data-aside-price data-place="listing">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <p className="text-[1.85rem] leading-none font-bold whitespace-nowrap tabular-nums">
                   {price}
@@ -251,15 +252,12 @@ export default async function PropertyPage({ params }: Props) {
               </div>
               {ppm && <p className="mt-2 text-sm text-[#5b6b68] tabular-nums dark:text-[#93a3a0]">{ppm}</p>}
               <div className="mt-5 grid gap-2">
-                <RequestButton context="property" className="btn btn-primary w-full" label={t("btnSubmitReq")} />
-                <ContactButton className="btn btn-outline w-full" />
+                <RequestButton context="property" about={title} className="btn btn-primary w-full" label={t("btnSubmitReq")} />
+                <ContactButton className="btn btn-outline w-full" text={chatText} />
               </div>
-              <div className="mt-2 grid grid-cols-2 gap-2">
-                <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="btn btn-outline w-full">WhatsApp</a>
-                <a href={CONTACTS.telegram} target="_blank" rel="noopener noreferrer" className="btn btn-outline w-full">Telegram</a>
-              </div>
+              <Messengers text={chatText} className="mt-2" />
             </div>
-            <div className="tile p-5">
+            <div className="tile p-5" data-place="agent">
               <p className="text-sm text-[#5b6b68] dark:text-[#93a3a0]">{t("realtor")}</p>
               <p className="mt-0.5 text-lg font-semibold">{t("realtorName")}</p>
               <a href={CONTACTS.phoneHref} className="mt-1 inline-block text-lg whitespace-nowrap tabular-nums hover:text-[#16a34a]">
@@ -290,8 +288,8 @@ export default async function PropertyPage({ params }: Props) {
         suffix={isRent ? tc("perMonth") : undefined}
         deal={dealLabel}
         label={t("btnContactUS")}
-        whatsappHref={whatsappHref}
-        telegramHref={CONTACTS.telegram}
+        about={title}
+        chatText={chatText}
       />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd).replace(/</g, "\\u003c") }} />

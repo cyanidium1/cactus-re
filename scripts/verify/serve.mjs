@@ -1,10 +1,10 @@
-// Starts its own production server on :3210 (LEAD_DRY_RUN=1, so no test lead ever reaches Telegram),
+// Starts its own production server on :3210 or VERIFY_PORT (LEAD_DRY_RUN=1, so no test lead ever reaches Telegram),
 // runs a check, and stops the server. Refuses to reuse a server it did not start.
 import { spawn, execSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
-export const PORT = 3210;
+export const PORT = Number(process.env.VERIFY_PORT) || 3210; // several checks can run side by side, each on its own port
 export const BASE = `http://localhost:${PORT}`;
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -17,7 +17,19 @@ async function up() {
   }
 }
 
+// VERIFY_BASE=https://www.example.com runs a read-only check against a deployed site instead.
+// lead.mjs must never use it: a deployed site sends real requests to Telegram.
+export const LIVE = (process.env.VERIFY_BASE || "").replace(/\/$/, "");
+/** Chrome flags for a deployed site: keep the tests out of its analytics. */
+export const LIVE_FLAGS = LIVE
+  ? ["--host-resolver-rules=MAP *.google-analytics.com 127.0.0.1,MAP *.googletagmanager.com 127.0.0.1,MAP mc.yandex.ru 127.0.0.1,MAP mc.yandex.com 127.0.0.1"]
+  : [];
+
 export async function withServer(fn) {
+  if (LIVE) {
+    if (/lead\.mjs$/.test(process.argv[1] || "")) throw new Error("the lead check never runs against a deployed site");
+    return fn(LIVE, () => "");
+  }
   if (await up()) throw new Error(`port ${PORT} is already in use: stop that server first (checks need their own dry-run server)`);
   const child = spawn(process.execPath, [path.join(ROOT, "node_modules/next/dist/bin/next"), "start", "-p", String(PORT)], {
     cwd: ROOT,

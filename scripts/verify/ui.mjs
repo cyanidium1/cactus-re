@@ -3,7 +3,7 @@ import puppeteer from "puppeteer-core";
 import { mkdtempSync, mkdirSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { withServer, fail } from "./serve.mjs";
+import { withServer, fail, LIVE_FLAGS } from "./serve.mjs";
 import { groq } from "./sanity.mjs";
 
 const CHROME = process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe";
@@ -59,7 +59,7 @@ await withServer(async (base) => {
     executablePath: CHROME,
     headless: true,
     userDataDir: mkdtempSync(path.join(os.tmpdir(), "cactus-ui-")),
-    args: ["--no-first-run", "--no-default-browser-check", "--lang=ru-RU"],
+    args: ["--no-first-run", "--no-default-browser-check", "--lang=ru-RU", ...LIVE_FLAGS],
   });
   try {
     /* ------------------------------ Desktop 1440 ------------------------------ */

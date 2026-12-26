@@ -13,7 +13,7 @@ export async function Footer() {
   const linkCls = "flex items-center gap-1 text-[#5b6b68] transition-colors hover:text-[#16a34a] dark:text-[#93a3a0] dark:hover:text-[#4ade80]";
 
   return (
-    <footer className="mt-12 border-t border-black/5 bg-[#eef2f0] dark:border-white/10 dark:bg-black">
+    <footer data-place="footer" className="mt-12 border-t border-black/5 bg-[#eef2f0] dark:border-white/10 dark:bg-black">
       <div className="container-x grid gap-8 py-10 md:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1.2fr]">
         <div>
           <Link href="/" aria-label="Cactus Real Estate" className="inline-block text-[#11693d] dark:text-white">

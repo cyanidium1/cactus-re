@@ -5,6 +5,9 @@ import { useTranslations } from "next-intl";
 import { EMAIL_RE, PHONE_RE, normalizePhone } from "@/lib/lead";
 import { showToast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
+import { Messengers } from "@/components/layout/Messengers";
+import { listingText } from "@/lib/messenger";
+import { track } from "@/lib/analytics";
 
 type Props = {
   /** "menu": with the Buy/Rent choice (old sideBar form); "property": sends the page URL (old objectPage form) */
@@ -12,9 +15,13 @@ type Props = {
   onDone?: () => void;
   /** the listing this request is about, when the form is not on that listing's page */
   pageURL?: string;
+  /** that listing's title: goes into the WhatsApp / Telegram message */
+  about?: string;
 };
 
-export function RequestForm({ context, onDone, pageURL }: Props) {
+const QUESTIONS = { property: ["available", "price", "documents", "viewing", "bargain"], other: ["pick", "documentsBuy", "sellMine"] } as const;
+
+export function RequestForm({ context, onDone, pageURL, about }: Props) {
   const t = useTranslations("form");
   const tm = useTranslations("modal");
   const [name, setName] = useState("");
@@ -24,6 +31,20 @@ export function RequestForm({ context, onDone, pageURL }: Props) {
   const [option, setOption] = useState<"buy" | "rent">("buy");
   const [touched, setTouched] = useState(false);
   const [sending, setSending] = useState(false);
+
+  const tq = useTranslations("questions");
+  const questions = QUESTIONS[context === "property" ? "property" : "other"].map((k) => ({ k, text: tq(k) }));
+  const lines = message.split("\n");
+  const listing = context === "property" ? /\/property\/([\w.-]+)/.exec(pageURL ?? "")?.[1] : undefined;
+  // the same question by chat: listing title and link (the form opens in the browser only there), then the message
+  const chatText = [context === "property" ? listingText(about, pageURL) : "", message.trim()].filter(Boolean).join("\n");
+
+  /** A tap adds the question as its own line, a second tap takes it out; typed text stays. */
+  function toggleQuestion(k: string, text: string) {
+    if (lines.includes(text)) return setMessage(lines.filter((l) => l !== text).join("\n"));
+    track("quick_question", { place: "form", question: k, listing });
+    setMessage(message.trim() ? `${message.trimEnd()}\n${text}` : text);
+  }
 
   const phoneBad = (touched || phone !== "") && !PHONE_RE.test(normalizePhone(phone));
   const emailBad = email !== "" && !EMAIL_RE.test(email.trim());
@@ -50,6 +71,7 @@ export function RequestForm({ context, onDone, pageURL }: Props) {
         }),
       });
       if (!res.ok) throw new Error(String(res.status));
+      track("lead_sent", { place: context, listing });
       showToast("success", t("toastSuccess"));
       setName("");
       setPhone("");
@@ -65,7 +87,8 @@ export function RequestForm({ context, onDone, pageURL }: Props) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+    <form onSubmit={submit} noValidate className="flex flex-col gap-4" data-place="form">
+      <Messengers text={chatText || undefined} />
       <div>
         <label className="label" htmlFor={`lead-name-${context}`}>{t("name")}</label>
         <div className="field">
@@ -114,6 +137,13 @@ export function RequestForm({ context, onDone, pageURL }: Props) {
       )}
       <div>
         <label className="label" htmlFor={`lead-msg-${context}`}>{t("message")}</label>
+        <div className="mb-2 flex flex-wrap gap-1.5" role="group" aria-label={t("message")} data-quick-questions>
+          {questions.map(({ k, text }) => (
+            <button key={k} type="button" className="chip !min-h-9 !px-3 !text-[13px]" aria-pressed={lines.includes(text)} onClick={() => toggleQuestion(k, text)}>
+              {text}
+            </button>
+          ))}
+        </div>
         <div className="field py-2.5">
           <textarea id={`lead-msg-${context}`} name="message" rows={3} value={message} onChange={(e) => setMessage(e.target.value)} placeholder={t("textareaPlaceholder")} className="resize-y" />
         </div>

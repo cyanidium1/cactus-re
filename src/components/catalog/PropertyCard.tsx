@@ -2,13 +2,15 @@
 
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import type { CardData } from "@/lib/catalog/view";
 import { CARD_SIZES_GRID, CARD_SIZES_LIST, CARD_WIDTHS, photoSrcSet, photoUrl } from "@/lib/images";
 import { AreaIcon, BathIcon, BedIcon, Camera, ChatIcon, ChevronLeft, ChevronRight, Expand, MapPin } from "@/components/ui/icons";
 import { FavoriteButton } from "./FavoriteButton";
 import { RequestButton } from "@/components/layout/ActionButtons";
+import { Messengers } from "@/components/layout/Messengers";
+import { SITE_URL } from "@/lib/contacts";
 import { cn } from "@/lib/cn";
 import { rememberCatalogOrigin } from "./origin";
 
@@ -61,6 +63,8 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
   const photos = card.photos;
   const count = photos.length;
   const href = `/property/${card.id}`;
+  const locale = useLocale();
+  const pageURL = locale === "en" ? `/en${href}` : href;
   const isList = view === "list";
   // two compact columns on phones; from 640 px it is the normal card
   const S = view === "small";
@@ -213,6 +217,7 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
         }
       }}
       data-card
+      data-place="card"
       data-card-id={card.id}
     >
       {/* Photo strip */}
@@ -363,19 +368,29 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
           )}
         </ul>
 
+        {/* One row: the request form, WhatsApp, Telegram */}
+        <div className={cn("relative z-20 mt-3 flex items-center gap-2", isList && "md:self-start", S && "max-sm:mt-2 max-sm:gap-1")}>
         <RequestButton
           context="property"
-          pageURL={href}
+          pageURL={pageURL}
+          about={card.title}
           ariaLabel={t("contact")}
           className={cn(
-            "relative z-20 mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-full border border-[#11693d]/40 text-sm font-semibold text-[#11693d] transition-colors hover:bg-[#11693d] hover:text-white dark:border-[#22c55e]/35 dark:text-[#4ade80] dark:hover:bg-[#16a34a] dark:hover:text-white",
-            isList && "md:w-auto md:self-start md:px-5",
-            S && "max-sm:mt-2 max-sm:h-8 max-sm:text-xs",
+            "inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-full border border-[#11693d]/40 text-sm font-semibold text-[#11693d] transition-colors hover:bg-[#11693d] hover:text-white dark:border-[#22c55e]/35 dark:text-[#4ade80] dark:hover:bg-[#16a34a] dark:hover:text-white",
+            isList && "md:flex-none md:px-5",
+            S && "max-sm:h-8 max-sm:text-[11px]",
           )}
           data-card-contact
         >
-          <ChatIcon size={16} className={cn(S && "max-sm:size-3.5")} /> {t("contact")}
+          <ChatIcon size={16} className={cn("shrink-0", S && "max-sm:hidden")} /> {t("contact")}
         </RequestButton>
+        <Messengers
+          variant="icons"
+          text={`${card.title}\n${SITE_URL}${pageURL}`}
+          className={cn(S && "max-sm:gap-1")}
+          iconClassName={cn(S && "max-sm:size-8 max-sm:[&_svg]:size-4")}
+        />
+        </div>
 
         {isList && card.excerpt && <p className="mt-3 hidden text-sm leading-relaxed text-[#33413e] md:line-clamp-3 dark:text-[#b8c4c1]">{card.excerpt}</p>}
       </div>
@@ -386,7 +401,8 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
           start={viewer}
           title={card.title}
           onClose={() => setViewer(null)}
-          action={<RequestButton context="property" pageURL={href} className="btn btn-primary" label={t("request")} onDone={() => setViewer(null)} data-lightbox-request />}
+          chat={{ about: card.title, pageURL }}
+          action={<RequestButton context="property" pageURL={pageURL} about={card.title} className="btn btn-primary" label={t("request")} onDone={() => setViewer(null)} data-lightbox-request />}
         />
       )}
     </article>

@@ -31,9 +31,17 @@ const cases = [
 
 const idsIn = (html) => [...html.matchAll(/data-card-link[^>]*href="\/(?:en\/)?property\/([^"]+)"|href="\/(?:en\/)?property\/([^"]+)"[^>]*data-card-link/g)].map((m) => m[1] || m[2]);
 
+/** Runs independent cases a few at a time: same requests, less waiting. */
+async function pool(items, size, fn) {
+  const queue = [...items];
+  await Promise.all(Array.from({ length: size }, async () => {
+    while (queue.length) await fn(queue.shift());
+  }));
+}
+
 await withServer(async (base) => {
   const out = [];
-  for (const c of cases) {
+  await pool(cases, 4, async (c) => {
     let expected = rows.filter(c.f || (() => true));
     if (c.sort) expected = [...expected].sort(c.sort);
     const want = expected.map((r) => r._id);
@@ -56,9 +64,9 @@ await withServer(async (base) => {
       fail(`${label}: listing mismatch (got ${got.length}, want ${want.length}; missing ${missing}; extra ${extra}; first order diff at ${got.findIndex((x, i) => x !== want[i])})`);
     }
     out.push(`ok ${String(want.length).padStart(3)}  ${label}`);
-  }
+  });
   // The feed's "Show more" batches (/api/catalog) walk the same listings in the same order as the GROQ model
-  for (const c of [cases[0], cases[2], cases[9], cases[11]]) {
+  await pool([cases[0], cases[2], cases[9], cases[11]], 4, async (c) => {
     let want = rows.filter(c.f || (() => true));
     if (c.sort) want = [...want].sort(c.sort);
     const got = [];
@@ -71,7 +79,7 @@ await withServer(async (base) => {
     }
     if (got.join() !== want.map((r) => r._id).join()) fail(`feed ${JSON.stringify(c.q)}: batches give ${got.length} listings, GROQ ${want.length}, or the order differs`);
     out.push(`ok feed ${String(want.length).padStart(3)}  ${JSON.stringify(c.q)} via /api/catalog batches of 24`);
-  }
+  });
   // Out-of-range page clamps to the last page instead of an empty list
   const html = await (await get(`${base}/?sellOrRent=Rent&page=999`)).text();
   if (!idsIn(html).length) fail("page=999 shows no listings");

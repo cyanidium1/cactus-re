@@ -6,6 +6,8 @@ import { useTranslations } from "next-intl";
 import { CARD_SIZES_GRID, CARD_WIDTHS, FULL_WIDTHS, photoSrcSet, photoUrl, type Photo } from "@/lib/images";
 import { ChevronLeft, ChevronRight, XIcon } from "@/components/ui/icons";
 import { useBodyLock } from "@/components/ui/useBodyLock";
+import { Messengers } from "@/components/layout/Messengers";
+import { listingText } from "@/lib/messenger";
 import { cn } from "@/lib/cn";
 
 type Props = {
@@ -15,6 +17,8 @@ type Props = {
   onClose: () => void;
   /** optional CTA under the photo (e.g. "Оставить заявку") */
   action?: React.ReactNode;
+  /** listing these photos belong to: adds WhatsApp / Telegram next to the CTA (`pageURL` when not on its page) */
+  chat?: { about: string; pageURL?: string };
 };
 
 const ZOOM = 2.4;
@@ -24,7 +28,7 @@ const ZOOM = 2.4;
  * thumbnails, double-tap or double-click to zoom and drag to look around.
  * Phone "Back" closes it instead of leaving the page.
  */
-export default function Lightbox({ photos, start, title, onClose, action }: Props) {
+export default function Lightbox({ photos, start, title, onClose, action, chat }: Props) {
   const t = useTranslations("lightbox");
   const [index, setIndex] = useState(start);
   const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
@@ -129,7 +133,7 @@ export default function Lightbox({ photos, start, title, onClose, action }: Prop
   if (typeof document === "undefined" || !photo) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[200] flex flex-col bg-black text-white" role="dialog" aria-modal="true" aria-label={title} data-lightbox>
+    <div className="fixed inset-0 z-[200] flex flex-col bg-black text-white" role="dialog" aria-modal="true" aria-label={title} data-lightbox data-place="viewer">
       <div className="flex h-14 shrink-0 items-center gap-3 px-3 sm:px-5" style={{ paddingTop: "env(safe-area-inset-top)" }}>
         <span className="shrink-0 text-sm font-medium tabular-nums opacity-80" data-lightbox-counter>
           {index + 1} / {count}
@@ -199,7 +203,13 @@ export default function Lightbox({ photos, start, title, onClose, action }: Prop
       </div>
 
       <div className="shrink-0 pt-2" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
-        {action && <div className="flex justify-center px-4 pb-3">{action}</div>}
+        {action && (
+          // white icons: the viewer is black in both themes
+          <div className="flex items-center justify-center gap-2 px-4 pb-3">
+            {action}
+            {chat && <Messengers variant="icons" text={listingText(chat.about, chat.pageURL)} iconClassName="size-11 border-white/25 text-white hover:border-white dark:text-white" />}
+          </div>
+        )}
         {count > 1 && (
           <div ref={thumbs} className="no-scrollbar flex gap-2 overflow-x-auto px-3 sm:justify-center sm:px-5" aria-label={t("thumbnails")}>
             {photos.map((p, i) => (

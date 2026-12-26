@@ -17,7 +17,7 @@ await withServer(async (base) => {
 
   await expect("/", 200, ({ body }) => /<html lang="ru"/.test(body) && /data-results-count/.test(body));
   await expect("/en", 200, ({ body }) => /<html lang="en"/.test(body));
-  await expect("/ru", [307, 308], ({ loc }) => /^(\/|http:\/\/localhost:\d+\/)$/.test(loc));
+  await expect("/ru", [307, 308], ({ loc }) => loc === "/" || loc === base + "/");
   for (const id of ids) {
     await expect(`/property/${id}`, 200, ({ body }) => body.includes(id));
     await expect(`/en/property/${id}`, 200, ({ body }) => /<html lang="en"/.test(body));
