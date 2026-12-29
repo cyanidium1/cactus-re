@@ -14,6 +14,7 @@ export type EventName =
   | "contact_open"
   | "request_open"
   | "quick_question"
+  | "share_click"
   | "lead_sent";
 type Params = Record<string, string | undefined>;
 

@@ -8,6 +8,7 @@ import type { CardData } from "@/lib/catalog/view";
 import { CARD_SIZES_GRID, CARD_SIZES_LIST, CARD_WIDTHS, photoSrcSet, photoUrl } from "@/lib/images";
 import { AreaIcon, BathIcon, BedIcon, Camera, ChatIcon, ChevronLeft, ChevronRight, Expand, MapPin } from "@/components/ui/icons";
 import { FavoriteButton } from "./FavoriteButton";
+import { ShareButton } from "./ShareButton";
 import { RequestButton } from "@/components/layout/ActionButtons";
 import { Messengers } from "@/components/layout/Messengers";
 import { SITE_URL } from "@/lib/contacts";
@@ -290,6 +291,8 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
           id={card.id}
           className={cn("absolute top-3 right-3 z-20 size-9 bg-black/45 text-white hover:bg-black/70", S && "max-sm:top-2 max-sm:right-2 max-sm:size-7 max-sm:[&_svg]:size-3.5")}
         />
+        {/* two compact columns on phones: no room in the contact row, so it sits on the photo */}
+        {S && <ShareButton id={card.id} title={card.title} url={SITE_URL + pageURL} size={14} className="absolute top-2 left-2 z-20 size-7 bg-black/45 text-white hover:bg-black/70 sm:hidden" />}
         {count > 0 && (
           <>
             <button
@@ -368,7 +371,7 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
           )}
         </ul>
 
-        {/* One row: the request form, WhatsApp, Telegram */}
+        {/* One row: the request form, share, WhatsApp, Telegram */}
         <div className={cn("relative z-20 mt-3 flex items-center gap-2", isList && "md:self-start", S && "max-sm:mt-2 max-sm:gap-1")}>
         <RequestButton
           context="property"
@@ -384,6 +387,12 @@ function PropertyCardImpl({ card, view = "grid", priority = false }: Props) {
         >
           <ChatIcon size={16} className={cn("shrink-0", S && "max-sm:hidden")} /> {t("contact")}
         </RequestButton>
+        <ShareButton
+          id={card.id}
+          title={card.title}
+          url={SITE_URL + pageURL}
+          className={cn("size-10 border border-black/10 hover:border-[#16a34a] dark:border-white/15", S && "max-sm:hidden")}
+        />
         <Messengers
           variant="icons"
           text={`${card.title}\n${SITE_URL}${pageURL}`}

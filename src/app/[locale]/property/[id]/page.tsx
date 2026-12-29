@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { getCardsByIds, getCatalogIndex, getProperty } from "@/lib/sanity/queries";
 import { FavoriteButton } from "@/components/catalog/FavoriteButton";
+import { ShareButton } from "@/components/catalog/ShareButton";
 import { pick, propertyPhotos, roomsLabel, toCard, type Locale } from "@/lib/catalog/view";
 import { getLabels } from "@/lib/catalog/labels";
 import { capitalize, clean, excerpt, formatArea, formatPrice, formatPricePerM2, tidyTitle } from "@/lib/format";
@@ -155,7 +156,12 @@ export default async function PropertyPage({ params }: Props) {
         {/* Title row (Domlivo): what and where on the left, how much and what to do on the right. */}
         <div className="mt-3 grid items-start gap-4 lg:mt-4 lg:grid-cols-12 lg:gap-10">
           <div className="min-w-0 lg:col-span-12">
-            <h1 className="heading-caps text-[1.2rem] text-balance [overflow-wrap:anywhere] sm:text-[1.5rem] lg:text-[1.85rem]">{title}</h1>
+            <div className="flex items-start justify-between gap-6">
+              <h1 className="heading-caps min-w-0 text-[1.2rem] text-balance [overflow-wrap:anywhere] sm:text-[1.5rem] lg:text-[1.85rem]">{title}</h1>
+              <div className="hidden shrink-0 lg:block" data-place="listing">
+                <ShareButton id={p._id} title={title} url={pageUrl} withLabel className="btn btn-outline" />
+              </div>
+            </div>
             {p.city && (
               <p className="mt-1.5 flex items-center gap-1.5 text-[15px] text-[#5b6b68] dark:text-[#93a3a0]">
                 <MapPin size={16} className="shrink-0" /> {labels.city(p.city)}
@@ -184,16 +190,19 @@ export default async function PropertyPage({ params }: Props) {
             )}
           </div>
 
-          <div className="min-w-0 lg:hidden" data-price-box>
-            <div className="flex items-center gap-3">
+          <div className="min-w-0 lg:hidden" data-price-box data-place="listing">
+            <div className="flex items-center gap-2">
               <p className="text-[1.6rem] leading-none font-bold whitespace-nowrap tabular-nums lg:text-[2rem]">
                 {price}
                 {isRent && <span className="ml-1 text-base font-medium text-[#5b6b68] dark:text-[#93a3a0]">{tc("perMonth")}</span>}
               </p>
-              {dealLabel && <span className="rounded-full bg-[#11693d]/12 px-2.5 py-0.5 text-sm font-semibold text-[#11693d] dark:bg-[#16a34a]/15 dark:text-[#4ade80]">{dealLabel}</span>}
-              <FavoriteButton id={p._id} size={20} className="ml-auto size-11 border border-black/10 hover:border-[#ef4444]/50 dark:border-white/15" />
+              <ShareButton id={p._id} title={title} url={pageUrl} size={20} className="ml-auto size-11 border border-black/10 hover:border-[#16a34a] dark:border-white/15" />
+              <FavoriteButton id={p._id} size={20} className="size-11 border border-black/10 hover:border-[#ef4444]/50 dark:border-white/15" />
             </div>
-            {ppm && <p className="mt-1.5 text-sm text-[#5b6b68] tabular-nums dark:text-[#93a3a0]">{ppm}</p>}
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+              {dealLabel && <span className="rounded-full bg-[#11693d]/12 px-2.5 py-0.5 text-sm font-semibold text-[#11693d] dark:bg-[#16a34a]/15 dark:text-[#4ade80]">{dealLabel}</span>}
+              {ppm && <p className="text-sm text-[#5b6b68] tabular-nums dark:text-[#93a3a0]">{ppm}</p>}
+            </div>
           </div>
         </div>
 

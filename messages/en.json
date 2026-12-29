@@ -94,6 +94,11 @@
     "Tirana": "Tirana",
     "Vlore": "Vlorë"
   },
+  "share": {
+    "share": "Share",
+    "copied": "Link copied",
+    "copy": "Copy the link"
+  },
   "card": {
     "contact": "Contact",
     "request": "Send a request",
